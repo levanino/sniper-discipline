@@ -1,4 +1,4 @@
-/* Sniper Discipline — UI. All data stays in this browser (localStorage). */
+/* FOCUS — UI. All data stays in this browser (localStorage). */
 (function () {
   'use strict';
   var C = window.SDCore;
@@ -457,7 +457,10 @@
       '<h2 style="margin-top:16px">სარეზერვო ასლი</h2><div class="row">' +
       '<button type="button" class="btn-secondary" data-action="export">ექსპორტი (JSON)</button>' +
       '<label class="btn-secondary" style="display:flex;align-items:center;justify-content:center;border:1px solid #b9c8c8;border-radius:12px;min-height:48px;cursor:pointer">იმპორტი<input type="file" accept="application/json,.json" id="import-file" hidden></label></div>' +
-      '<p class="hint">მონაცემები მხოლოდ ამ ბრაუზერში ინახება. იმპორტი არსებულ ჩანაწერებს არ შლის და დუბლიკატებს გამოტოვებს.</p></section>';
+      '<div class="row" style="margin-top:8px"><button type="button" class="btn-secondary" data-action="copy-backup">ასლის კოპირება</button></div>' +
+      '<label class="field" for="paste-backup">ან ჩასვი კოპირებული ასლი</label><textarea id="paste-backup" placeholder="{ ... }"></textarea>' +
+      '<button type="button" class="btn-secondary" data-action="paste-import" style="margin-top:6px">ჩასმულის იმპორტი</button>' +
+      '<p class="hint">მონაცემები მხოლოდ ამ ბრაუზერში ინახება. iPhone-ზე მთავარი ეკრანიდან აპის წაშლა მის მონაცემებსაც შლის — მანამდე გააკეთე ასლი. იმპორტი არსებულ ჩანაწერებს არ შლის და დუბლიკატებს გამოტოვებს.</p></section>';
     return h;
   }
 
@@ -527,10 +530,25 @@
           C.saveConfig(S, { requiredDemoTrades: n }); config = C.loadConfig(S);
           toast('ზღვარი შენახულია: ' + config.requiredDemoTrades); rerender(); break;
         }
+        case 'copy-backup': {
+          var txt = JSON.stringify({ exportedAt: new Date().toISOString(), config: config, entries: data.entries });
+          var done = function () { toast('ასლი დაკოპირდა (' + data.entries.length + ' ჩანაწერი). ჩასვი Notes-ში შესანახად.'); };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(done, function () { var t = document.getElementById('paste-backup'); t.value = txt; t.select(); toast('მონიშნე და დააკოპირე ველიდან.'); });
+          } else { var t2 = document.getElementById('paste-backup'); t2.value = txt; t2.select(); toast('მონიშნე და დააკოპირე ველიდან.'); }
+          break;
+        }
+        case 'paste-import': {
+          var raw = document.getElementById('paste-backup').value.trim();
+          if (!raw) { toast('ჯერ ჩასვი ასლი.'); break; }
+          var res2 = C.mergeImport(data, JSON.parse(raw));
+          data = res2.data; persist(); toast('დაემატა ' + res2.added + ' ჩანაწერი.'); rerender();
+          break;
+        }
         case 'export': {
           var blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), config: config, entries: data.entries }, null, 2)], { type: 'application/json' });
           var a = document.createElement('a');
-          a.href = URL.createObjectURL(blob); a.download = 'sniper-discipline-' + new Date().toISOString().slice(0, 10) + '.json';
+          a.href = URL.createObjectURL(blob); a.download = 'focus-' + new Date().toISOString().slice(0, 10) + '.json';
           document.body.appendChild(a); a.click(); a.remove();
           break;
         }

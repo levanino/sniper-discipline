@@ -202,6 +202,19 @@ async function step(name, fn) {
     await page.screenshot({ path: SHOTS + '/13-quick.png' });
   });
 
+  await step('copy/paste backup restores entries into an empty app', async () => {
+    await page.goto(URL + '#progress');
+    const before = (await entries()).length;
+    const dump = await page.evaluate(() => JSON.stringify({ entries: JSON.parse(localStorage.getItem('sniperDiscipline.data')).entries }));
+    await page.evaluate(() => { localStorage.removeItem('sniperDiscipline.data'); window.SDApp.reload(); });
+    await page.goto(URL + '#progress');
+    assert.match(await $text('#progress-count'), /^0 \//);
+    await page.$eval('#paste-backup', (el, v) => { el.value = v; }, dump);
+    await click('[data-action=paste-import]');
+    assert.equal((await entries()).length, before);
+    assert.match(await $text('#progress-count'), /^30 \/ 30$/);
+  });
+
   await step('BUY/SELL are distinguished by text and arrow, not only colour', async () => {
     await page.goto(URL + '#journal');
     const t = await page.$$eval('.badge.buy, .badge.sell', els => els.map(e => e.textContent));
