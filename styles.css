@@ -95,7 +95,10 @@ button:disabled { cursor: not-allowed; }
 .bar > span { display: block; height: 100%; background: var(--brand); }
 .status { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); background: #fff; border: 1px solid var(--line);
   border-radius: var(--radius); padding: 12px; margin: 12px 0 0; box-shadow: 0 -4px 14px rgba(0,0,0,.06); z-index: 10; }
-.status .missing { font-size: 14px; color: var(--warn); margin: 6px 0 10px; max-height: 84px; overflow: auto; }
+.status { padding: 10px 12px; }
+.status .missing { font-size: 14px; color: var(--warn); margin: 4px 0 8px; max-height: 140px; overflow: auto; }
+.status .missing summary { font-weight: 600; min-height: 32px; padding: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status .bar { margin: 4px 0; }
 a { color: var(--ink); }
 .status .missing ul { margin: 4px 0 0; padding-left: 18px; }
 .passed { background: var(--ok-soft); border: 1px solid var(--ok); color: var(--ok); border-radius: 12px; padding: 10px 12px; font-weight: 800; margin-bottom: 10px; }
@@ -136,3 +139,6 @@ details summary { cursor: pointer; font-weight: 700; padding: 6px 0; min-height:
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+
+.seg.quick { flex-wrap: wrap; margin-bottom: 8px; }
+.seg.quick button { flex: 1 1 40%; min-height: 44px; font-size: 15px; }

@@ -192,6 +192,16 @@ async function step(name, fn) {
     await page.screenshot({ path: SHOTS + '/09-snapshot.png', fullPage: true });
   });
 
+  await step('quick instrument buttons (gold, EURUSD, NAS100, GBPJPY) fill the instrument', async () => {
+    await page.goto(URL + '#checklist');
+    const labels = await page.$$eval('.seg.quick button', els => els.map(e => e.getAttribute('data-value')));
+    assert.deepEqual(labels, ['XAUUSD', 'EURUSD', 'NAS100', 'GBPJPY']);
+    await click('.seg.quick [data-value=NAS100]');
+    assert.equal(await page.$eval('#instrument', el => el.value), 'NAS100');
+    assert.equal(await page.$eval('.seg.quick [data-value=NAS100]', el => el.getAttribute('aria-pressed')), 'true');
+    await page.screenshot({ path: SHOTS + '/13-quick.png' });
+  });
+
   await step('BUY/SELL are distinguished by text and arrow, not only colour', async () => {
     await page.goto(URL + '#journal');
     const t = await page.$$eval('.badge.buy, .badge.sell', els => els.map(e => e.textContent));

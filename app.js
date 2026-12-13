@@ -17,6 +17,7 @@
   var busy = false;
   var viewEl = document.getElementById('view');
 
+  var QUICK_INSTRUMENTS = [['XAUUSD', 'ოქრო · XAUUSD'], ['EURUSD', 'EURUSD'], ['NAS100', 'NAS100'], ['GBPJPY', 'GBPJPY']];
   var INSTRUMENTS = ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'NZDUSD', 'EURJPY', 'GBPJPY', 'XAUUSD', 'US30', 'NAS100'];
   var EMOTIONS = ['მშვიდი', 'თავდაჯერებული', 'მოუთმენელი', 'შიში', 'სიხარბე', 'FOMO', 'დაღლილი', 'გაღიზიანებული'];
   var EXIT_REASONS = ['EXIT 1', 'INV', 'საპირისპირო Scorecard', 'Sniperlator-ის დივერგენცია', 'ხელით დავხურე', 'სხვა'];
@@ -105,6 +106,9 @@
       '<button type="button" data-action="setup" data-field="account" data-value="real" aria-pressed="' + (s.account === 'real') + '">რეალური</button></div>';
     if (s.account === 'real') h += '<p class="warnbox">რეალური ანგარიში: აპი ვაჭრობის ნებართვას არ იძლევა და პროგრესში ეს გარიგება არ ჩაითვლება.</p>';
     h += '<label class="field" for="instrument">ინსტრუმენტი / წყვილი</label>' +
+      '<div class="seg quick" role="group" aria-label="სწრაფი არჩევა">' + QUICK_INSTRUMENTS.map(function (q) {
+        return '<button type="button" data-action="setup" data-field="instrument" data-value="' + q[0] + '" aria-pressed="' + (s.instrument === q[0]) + '">' + esc(q[1]) + '</button>';
+      }).join('') + '</div>' +
       '<input id="instrument" type="text" list="instr-list" autocomplete="off" autocapitalize="characters" placeholder="მაგ. EURUSD" value="' + esc(s.instrument) + '" data-setup-text="instrument">' +
       '<datalist id="instr-list">' + INSTRUMENTS.map(function (i) { return '<option value="' + i + '">'; }).join('') + '</datalist>';
     h += '<label class="field" for="session">სესია</label><select id="session" data-setup-select="session"><option value="">— აირჩიე —</option>' +
@@ -246,7 +250,7 @@
     h += '<div><span class="counter" id="items-progress">' + v.done + ' / ' + v.total + '</span> პუნქტი შესრულებულია</div>';
     h += '<div class="bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div>';
     if (v.missing.length) {
-      h += '<div class="missing" id="missing"><b>აკლია:</b><ul>' + v.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>';
+      h += '<details class="missing" id="missing"' + (statusHtml.open ? ' open' : '') + '><summary>აკლია (' + v.missing.length + '): ' + esc(v.missing[0]) + (v.missing.length > 1 ? '…' : '') + '</summary><ul>' + v.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></details>';
     }
     h += '<div class="stack"><button type="button" class="btn-primary" data-action="complete" id="btn-complete"' + (v.ok ? '' : ' disabled aria-disabled="true"') + '>ჩეკლისტის დასრულება</button>' +
       '<button type="button" class="btn-link" data-action="skip" id="btn-skip">გამოვტოვე ეს გარიგება</button></div>';
@@ -571,6 +575,10 @@
       reader.readAsText(t.files[0]);
     }
   });
+
+  viewEl.addEventListener('toggle', function (ev) {
+    if (ev.target.id === 'missing') statusHtml.open = ev.target.open;
+  }, true);
 
   viewEl.addEventListener('input', function (ev) {
     var t = ev.target;
