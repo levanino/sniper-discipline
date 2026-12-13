@@ -255,7 +255,16 @@ async function step(name, fn) {
       assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.disabled), false);
       await page.goto(URL + '#progress');
       await click('[data-action=code-remove]');
+      // the code can also be entered right on the checklist screen
+      await page.goto(URL + '#checklist');
+      assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.disabled), true);
+      await page.type('#access-code', process.env.ACCESS_CODE);
+      await click('[data-action=code-apply]');
+      await page.waitForFunction(() => !document.querySelector('[data-action=mode][data-value=advanced]').disabled, { timeout: 10000 });
+      await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+      await page.goto(URL + '#progress'); await click('[data-action=code-remove]');
       assert.match(await $text('#advanced-state'), /ჩაკეტილია/);
+      await page.goto(URL + '#checklist'); await page.screenshot({ path: SHOTS + '/15-code-on-checklist.png' });
     }
   });
 

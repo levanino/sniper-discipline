@@ -97,7 +97,7 @@
       '<button type="button" data-action="mode" data-value="beginner" aria-pressed="' + (run.mode === 'beginner') + '">დამწყები</button>' +
       '<button type="button" data-action="mode" data-value="advanced" aria-pressed="' + (run.mode === 'advanced') + '"' + (p.unlocked ? '' : ' disabled') + '>' +
       (p.unlocked ? 'მოწინავე' : '🔒 მოწინავე (' + p.counted + ' / ' + p.required + ')') + '</button></div>';
-    if (!p.unlocked) h += '<p class="hint">მოწინავე ჩეკლისტი გაიხსნება ' + p.required + ' ჩათვლილი დემო გარიგების შემდეგ ან წვდომის კოდით. <a href="#progress">რა აკლია?</a></p>';
+    if (!p.unlocked) h += '<p class="hint">მოწინავე ჩეკლისტი გაიხსნება ' + p.required + ' ჩათვლილი დემო გარიგების შემდეგ ან წვდომის კოდით. <a href="#progress">რა აკლია?</a></p>' + codeFormHtml();
     else h += '<p class="hint">მოწინავე ჩეკლისტის გახსნა არ ნიშნავს რეალურ ანგარიშზე ვაჭრობის ნებართვას. ის დემოზეც გამოიყენება.</p>';
     h += '</section>';
 
@@ -128,6 +128,12 @@
 
     h += '<section class="status" id="status">' + statusHtml(run, def, completed) + '</section>';
     return h;
+  }
+
+  function codeFormHtml() {
+    return '<label class="field" for="access-code">წვდომის კოდი</label>' +
+      '<div class="row"><input id="access-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="შეიყვანე კოდი">' +
+      '<button type="button" class="btn-primary" data-action="code-apply" style="flex:0 0 110px">გახსნა</button></div>';
   }
 
   function trainingBox() {
@@ -442,10 +448,7 @@
       h += '<p class="passed" id="code-state">🔓 გახსნილია წვდომის კოდით</p>' +
         '<button type="button" class="btn-secondary" data-action="code-remove">კოდის მოხსნა ამ მოწყობილობიდან</button>';
     } else {
-      h += '<p class="small muted">თუ წვდომის კოდი მოგცეს, მოწინავე ჩეკლისტი 30 გარიგების გარეშეც გაიხსნება. დემო პროგრესი ცალკე გრძელდება.</p>' +
-        '<label class="field" for="access-code">წვდომის კოდი</label>' +
-        '<div class="row"><input id="access-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="წვდომის კოდი">' +
-        '<button type="button" class="btn-primary" data-action="code-apply" style="flex:0 0 120px">გახსნა</button></div>';
+      h += '<p class="small muted">თუ წვდომის კოდი მოგცეს, მოწინავე ჩეკლისტი 30 გარიგების გარეშეც გაიხსნება. დემო პროგრესი ცალკე გრძელდება.</p>' + codeFormHtml();
     }
     h += '<p class="hint">კოდით გახსნა არ ნიშნავს რეალურ ანგარიშზე ვაჭრობის ნებართვას.</p></section>';
 
