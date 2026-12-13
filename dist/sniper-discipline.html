@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ab9e90">
+  <title>Sniper Discipline</title>
+  <meta name="claude:search" content="A Georgian-language, mobile-first pre-trade discipline checklist with a demo-trade progress counter and a trading journal. The trader ticks each rule before entering, records entries or skips, then fills in stop, take-profit, result and emotion. Warm taupe banner, off-white background and black buttons. Also known as a trading checklist or trade journal.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sniper">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+:root {
+  --bg: #f6f4f1;
+  --card: #ffffff;
+  --ink: #111111;
+  --muted: #6b645c;
+  --line: #e4ded6;
+  --brand: #111111;
+  --brand-soft: #ece7e1;
+  --taupe: #ab9e90;
+  --buy: #1d4ed8;
+  --buy-soft: #e6edff;
+  --sell: #c0262d;
+  --sell-soft: #fdeaea;
+  --ok: #157a3c;
+  --ok-soft: #e5f5ea;
+  --warn: #8a5a00;
+  --warn-soft: #fff4dc;
+  --radius: 14px;
+  --nav-h: 64px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Georgian", "BPG Arial", Roboto, sans-serif;
+  background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.45;
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+}
+.topbar { background: var(--taupe); color: #111; padding: 14px 18px; margin: 10px auto 0; width: calc(100% - 24px); border-radius: 16px; max-width: 536px; }
+.brand { font-weight: 700; letter-spacing: .12em; font-size: 13px; text-transform: uppercase; }
+.tag { font-size: 13px; margin-top: 2px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+main { max-width: 560px; margin: 0 auto; padding: 12px 12px 24px; }
+h1 { font-size: 26px; margin: 8px 0 2px; letter-spacing: -.01em; }
+h2 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 10px 0; }
+label.field { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
+input[type=text], input[type=number], input[type=date], select, textarea {
+  width: 100%; font: inherit; color: var(--ink); background: #fff; border: 1px solid #d6cfc6; border-radius: 10px;
+  padding: 10px 12px; min-height: 44px;
+}
+textarea { min-height: 70px; resize: vertical; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 3px solid #ab9e90; outline-offset: 1px; }
+button { font: inherit; cursor: pointer; border-radius: 12px; min-height: 48px; padding: 10px 14px; border: 1px solid transparent; }
+button:disabled { cursor: not-allowed; }
+.btn-primary { background: var(--brand); color: #fff; font-weight: 700; width: 100%; }
+.btn-primary:disabled { background: #cfc8bf; color: #f7f5f2; }
+.btn-ok { background: var(--ok); color: #fff; font-weight: 700; width: 100%; }
+.btn-secondary { background: #fff; color: var(--ink); border-color: #d6cfc6; width: 100%; }
+.btn-link { background: none; color: var(--ink); text-decoration: underline; min-height: 40px; padding: 6px 4px; }
+.btn-small { min-height: 40px; padding: 6px 12px; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; }
+.seg { display: flex; gap: 6px; }
+.seg button { flex: 1; background: #fff; border: 1px solid #d6cfc6; color: var(--ink); font-weight: 600; }
+.seg button[aria-pressed=true] { background: var(--brand); color: #fff; border-color: var(--brand); }
+.seg button:disabled { background: #f1eeea; color: #7b8a8f; }
+.dir button { font-weight: 800; font-size: 17px; }
+.dir button.buy { color: var(--buy); border: 2px solid var(--buy); }
+.dir button.sell { color: var(--sell); border: 2px solid var(--sell); }
+.dir button.buy[aria-pressed=true] { background: var(--buy); color: #fff; }
+.dir button.sell[aria-pressed=true] { background: var(--sell); color: #fff; }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 9px; border: 1px solid transparent; white-space: nowrap; }
+.badge.buy { color: var(--buy); background: var(--buy-soft); border-color: var(--buy); }
+.badge.sell { color: var(--sell); background: var(--sell-soft); border-color: var(--sell); }
+.badge.open { background: var(--warn-soft); color: var(--warn); }
+.badge.closed { background: var(--brand-soft); color: var(--brand); }
+.badge.skipped { background: #eceff1; color: #4d5b61; }
+.badge.counted { background: var(--ok-soft); color: var(--ok); }
+.badge.notcounted { background: #f2f2f2; color: #5b6b72; }
+.item { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.item .num { font-weight: 800; color: var(--brand); min-width: 26px; }
+.item .body { flex: 1; }
+.item .title { font-weight: 700; }
+.item .text { font-size: 14.5px; }
+.hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.guess { font-size: 12px; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 2px 6px; display: inline-block; margin-top: 4px; }
+.check { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; cursor: pointer; }
+.check input[type=checkbox] { width: 24px; height: 24px; margin: 1px 0 0; flex: none; accent-color: var(--brand); }
+.check.main { font-weight: 600; }
+.item.done .num::after { content: " ✓"; color: var(--ok); }
+.conf { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+.conf.counted { border-color: var(--ok); background: #f6fbf7; }
+.conf.problem { border-color: #e2b13c; background: #fffbf0; }
+.conf .detail { margin: 6px 0 2px 34px; }
+.conf .problemtxt { font-size: 13px; color: var(--warn); margin-left: 34px; }
+.colorpick { display: flex; gap: 6px; flex-wrap: wrap; }
+.colorpick button { min-height: 40px; padding: 4px 10px; background: #fff; border: 1px solid #d6cfc6; font-size: 14px; }
+.colorpick button[aria-pressed=true] { border-width: 2px; font-weight: 700; }
+.colorpick .c-red[aria-pressed=true] { background: var(--sell-soft); border-color: var(--sell); color: var(--sell); }
+.colorpick .c-blue[aria-pressed=true] { background: var(--buy-soft); border-color: var(--buy); color: var(--buy); }
+.counter { font-weight: 800; }
+.bar { height: 10px; background: #e7e1da; border-radius: 999px; overflow: hidden; margin: 6px 0; }
+.bar > span { display: block; height: 100%; background: var(--brand); }
+.status { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); background: #fff; border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 12px; margin: 12px 0 0; box-shadow: 0 -4px 14px rgba(0,0,0,.06); z-index: 10; }
+.status .missing { font-size: 14px; color: var(--warn); margin: 6px 0 10px; max-height: 84px; overflow: auto; }
+a { color: var(--ink); }
+.status .missing ul { margin: 4px 0 0; padding-left: 18px; }
+.passed { background: var(--ok-soft); border: 1px solid var(--ok); color: var(--ok); border-radius: 12px; padding: 10px 12px; font-weight: 800; margin-bottom: 10px; }
+.stack > * + * { margin-top: 8px; }
+.info { background: var(--brand-soft); border-color: transparent; border-left: 3px solid var(--taupe); border-radius: 12px; padding: 12px; font-size: 14px; }
+.warnbox { background: var(--warn-soft); color: #5d3d00; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.entry-card { display: block; text-decoration: none; color: inherit; }
+.entry-card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.entry-card .meta { font-size: 13px; color: var(--muted); }
+.entry-card .why { font-size: 13px; color: var(--warn); margin-top: 4px; }
+.big { font-size: 44px; font-weight: 800; letter-spacing: -.02em; }
+.tps .row { margin-bottom: 6px; }
+.tps .row button { flex: 0 0 48px; }
+details summary { cursor: pointer; font-weight: 700; padding: 6px 0; min-height: 40px; }
+.snap li { margin: 4px 0; font-size: 14px; }
+.yes { color: var(--ok); font-weight: 700; }
+.no { color: var(--sell); font-weight: 700; }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+  display: flex; background: #fff; border-top: 1px solid var(--line); z-index: 30; }
+.tabs a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 600; }
+.tabs a span { font-size: 18px; }
+.tabs a[aria-current=page] { color: var(--ink); background: var(--brand-soft); }
+@media (min-width: 900px) {
+  body { padding-bottom: 0; padding-left: 240px; }
+  .topbar { margin: 20px auto 0; width: calc(100% - 48px); max-width: 680px; padding: 22px 26px; }
+  main { max-width: 680px; }
+  .tabs { top: 0; bottom: 0; right: auto; width: 240px; height: auto; flex-direction: column; justify-content: flex-start; padding: 24px 14px;
+    border-top: 0; border-right: 1px solid var(--line); background: var(--bg); gap: 4px; }
+  .tabs::before { content: "SNIPER\A DISCIPLINE"; white-space: pre; font-weight: 800; font-size: 20px; letter-spacing: .02em; padding: 0 10px 18px; line-height: 1.1; }
+  .tabs a { flex: none; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 12px 12px; border-radius: 10px; font-size: 15px; color: var(--ink); font-weight: 500; }
+  .tabs a[aria-current=page] { box-shadow: inset 3px 0 0 var(--ink); }
+  .status { bottom: 12px; }
+  #toast { bottom: 24px; }
+}
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + 16px); max-width: 92vw; background: #1e2b31; color: #fff; padding: 10px 14px;
+  border-radius: 12px; font-size: 14px; z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
+#toast.show { opacity: 1; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Sniper Discipline</div>
+    <div class="tag">დისციპლინა ყოველ გარიგებაზე. ორდერებს არ აგზავნის · ბროკერთან არ არის დაკავშირებული.</div>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <nav class="tabs" aria-label="მთავარი ნავიგაცია">
+    <a href="#checklist" data-tab="checklist"><span aria-hidden="true">✓</span>ჩეკლისტი</a>
+    <a href="#journal" data-tab="journal"><span aria-hidden="true">≡</span>ჟურნალი</a>
+    <a href="#progress" data-tab="progress"><span aria-hidden="true">↗</span>პროგრესი</a>
+  </nav>
+
+  <div id="toast" role="status" aria-live="assertive"></div>
+
+  <script>
+/*
+ * Sniper Discipline — core logic (no DOM).
+ * Works in the browser (window.SDCore) and in Node (require) for tests.
+ * The app never talks to a broker and never sends orders: "entered" only
+ * records the user's own confirmation in the local journal.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SDCore = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var DATA_KEY = 'sniperDiscipline.data';
+  var CONFIG_KEY = 'sniperDiscipline.config';
+  var SCHEMA_VERSION = 1;
+  var DEFAULT_CONFIG = { requiredDemoTrades: 30 };
+
+  var SESSIONS = ['აზია', 'ლონდონი', 'ნიუ-იორკი', 'ლონდონი + ნიუ-იორკი', 'სხვა'];
+
+  // ---------------------------------------------------------------------
+  // Checklist definitions (versioned). Journal entries keep their own copy.
+  // ---------------------------------------------------------------------
+  var CHECKLISTS = {
+    beginner: {
+      id: 'beginner',
+      version: 'beginner-v1',
+      title: 'დამწყები | დემო',
+      subtitle: 'შესვლისა და გასვლის 5 წესი',
+      items: [
+        { id: 'news', kind: 'check', title: 'მაღალი გავლენის სიახლეები',
+          text: 'Forex Factory-ზე ხელით შევამოწმე წითლად მონიშნული სიახლეები. სიახლემდე და მის შემდეგ 30–60 წუთის განმავლობაში არ ვვაჭრობ.',
+          hint: 'აპი კალენდარს თვითონ არ ამოწმებს — ეს შენი ხელით დადასტურებაა.' },
+        { id: 'scorecard', kind: 'check', title: 'Scorecard',
+          text: 'Scorecard გამოჩნდა. მის გამოჩენამდე გარიგებაში არ შევდივარ.' },
+        { id: 'zone', kind: 'check', title: 'შესვლის ზონა',
+          text: 'სანთელი დაიხურა ზონის გარეთ და ფასი დაბრუნდა ზონაში.' },
+        { id: 'inv_exit', kind: 'check', title: 'INV და EXIT',
+          text: 'ვიყენებ Sniper Pro-ს მიერ მითითებულ INV და EXIT დონეებს.' },
+        { id: 'exit_plan', kind: 'check', title: 'გასვლის გეგმა',
+          text: 'შესვლამდე ვიცი, როდის გამოვალ: ფასი მიაღწევს EXIT 1-ს ან INV-ს, გამოჩნდება საპირისპირო Scorecard ან Sniperlator-ზე დივერგენცია.',
+          hint: 'არცერთი სიგნალი ახლა არ უნდა იყოს მომხდარი. რეალურ გასვლის მიზეზს მოგვიანებით ჩაწერ ჟურნალში.' }
+      ]
+    },
+    advanced: {
+      id: 'advanced',
+      version: 'advanced-v1',
+      title: 'მოწინავე',
+      subtitle: 'ბაზრის კონტექსტი, ჩარტის დადასტურებები და რისკი',
+      minConfirmations: 5,
+      items: [
+        { id: 'news', kind: 'check', title: 'მაღალი გავლენის სიახლეები',
+          text: 'ხელით შევამოწმე, არის თუ არა მაღალი გავლენის სიახლე.',
+          hint: 'აპი კალენდარს თვითონ არ ამოწმებს.' },
+        { id: 'tf', kind: 'tf', title: 'ანალიზი დიდი ტაიმფრეიმიდან პატარაზე',
+          text: 'D1 → H1 → M15 → M5. ბაზარი კონსოლიდაციაშია თუ ტრენდში? თუ ტრენდშია, იმპულსია თუ უკუსვლა? გადაამოწმე Trend Screener-ზე.' },
+        { id: 'conf', kind: 'confirmations', title: 'ჩარტზე 5–7 დადასტურება',
+          text: 'მონიშნე მხოლოდ ის, რაც ჩარტზე დაინახე. საჭიროა მინიმუმ 5 განსხვავებული დადასტურება.',
+          options: [
+            { id: 'level', label: 'დონე', text: 'ფასი შეეხო საკვანძო დონეს' },
+            { id: 'pivot', label: 'Pivot', text: 'Pivot-ის მხარდაჭერა ან წინააღმდეგობა ემთხვევა ამ დონეს' },
+            { id: 'bands', label: 'Reversal Bands', text: 'ფასი აისხლიტა რევერსალის ზოლიდან' },
+            { id: 'candle', label: 'სანთელი', text: 'სანთლის ფერი', color: true },
+            { id: 'arrow', label: 'ისარი', text: 'ისარი — დიდი და პატარა ერთად ერთ დადასტურებად ითვლება; დიდს მეტი მნიშვნელობა აქვს', color: true, sizes: true },
+            { id: 'scorecard', label: 'Scorecard', text: 'Scorecard-ის ფერი და ქულა (უფრო მაღალი ქულა დამატებითი დადასტურებაა)', color: true, score: true },
+            { id: 'ema_color', label: 'EMA ფერი', text: 'მოკლევადიანი EMA-ს ფერი', color: true },
+            { id: 'ema_sr', label: 'EMA მდებარეობა', text: 'იისფერი ან ოქროსფერი EMA მხარდაჭერად / წინააღმდეგობად მუშაობს' }
+          ] },
+        { id: 'candle_mark', kind: 'check', title: 'მონიშნე სანთელი',
+          text: 'გავავლე შავი ვერტიკალური ხაზი იმ სანთელთან, რომელსაც ვამოწმებ.' },
+        { id: 'sniperlator', kind: 'sniperlator', title: 'Sniperlator',
+          text: 'შეამოწმე ოსცილატორი და Trend Bar. დამატებით დააკვირდი დივერგენციას, წერტილებს, რეტესტიდან ან რევერსალის ზოლიდან ასხლეტას და ღრუბელს.' },
+        { id: 'risk', kind: 'check', title: 'რისკის მართვა',
+          text: 'რისკი განვსაზღვრე და ვეთანხმები ამ გარიგებისთვის.',
+          hint: 'ფურცელზე ამ პუნქტის დეტალები არ არის — ამიტომ აქ მხოლოდ ხელით დადასტურებაა (დროებითი გადაწყვეტა).' }
+      ]
+    }
+  };
+
+  var COLOR_FOR = { BUY: 'blue', SELL: 'red' };
+
+  function clone(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+  function nowIso(now) { return (now ? new Date(now) : new Date()).toISOString(); }
+  function uid(prefix) {
+    var r = '';
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      var a = new Uint32Array(3); crypto.getRandomValues(a);
+      r = Array.prototype.map.call(a, function (n) { return n.toString(36); }).join('');
+    } else {
+      r = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    }
+    return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + r;
+  }
+
+  // ---------------------------------------------------------------------
+  // Storage
+  // ---------------------------------------------------------------------
+  function emptyData() { return { schemaVersion: SCHEMA_VERSION, entries: [], draft: null }; }
+
+  function loadData(storage) {
+    try {
+      var raw = storage.getItem(DATA_KEY);
+      if (!raw) return emptyData();
+      var d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.entries)) return emptyData();
+      if (!('draft' in d)) d.draft = null;
+      return d;
+    } catch (e) { return emptyData(); }
+  }
+  function saveData(storage, data) { storage.setItem(DATA_KEY, JSON.stringify(data)); }
+
+  function loadConfig(storage) {
+    var c = clone(DEFAULT_CONFIG);
+    try {
+      var raw = storage.getItem(CONFIG_KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        var n = parseInt(p && p.requiredDemoTrades, 10);
+        if (n >= 1 && n <= 1000) c.requiredDemoTrades = n;
+      }
+    } catch (e) { /* keep default */ }
+    return c;
+  }
+  function saveConfig(storage, cfg) {
+    var n = parseInt(cfg.requiredDemoTrades, 10);
+    if (!(n >= 1 && n <= 1000)) throw new Error('ზღვარი უნდა იყოს 1-დან 1000-მდე');
+    storage.setItem(CONFIG_KEY, JSON.stringify({ requiredDemoTrades: n }));
+  }
+
+  // ---------------------------------------------------------------------
+  // Checklist run (the "draft" pre-trade checklist)
+  // ---------------------------------------------------------------------
+  function newRun(mode, setup) {
+    var s = setup || {};
+    return {
+      runId: uid('run'),
+      mode: mode || 'beginner',
+      setup: { account: s.account || 'demo', instrument: s.instrument || '', session: s.session || '', direction: s.direction || '' },
+      answers: {},
+      startedAt: nowIso(),
+      completedAt: null,
+      completedSig: null
+    };
+  }
+
+  function runSignature(run, def) {
+    return JSON.stringify({ m: run.mode, v: def.version, s: run.setup, a: run.answers });
+  }
+
+  // Setup field changes. Instrument, direction or mode reset all
+  // confirmations; any change cancels a completed checklist.
+  function changeSetup(run, field, value) {
+    var r = clone(run);
+    var before = field === 'mode' ? r.mode : r.setup[field];
+    if (before === value) return { run: r, reset: false, uncompleted: false };
+    var hadAnswers = Object.keys(r.answers).length > 0;
+    var wasCompleted = !!r.completedAt;
+    if (field === 'mode') r.mode = value; else r.setup[field] = value;
+    var resetsAnswers = field === 'mode' || field === 'instrument' || field === 'direction';
+    if (resetsAnswers) r.answers = {};
+    r.completedAt = null; r.completedSig = null;
+    return { run: r, reset: resetsAnswers && hadAnswers, uncompleted: wasCompleted };
+  }
+
+  function isColorOk(color, direction) { return !!direction && color === COLOR_FOR[direction]; }
+
+  function countConfirmations(item, answer, direction) {
+    var a = answer || {};
+    var details = item.options.map(function (o) {
+      var v = a[o.id] || {};
+      var d = { id: o.id, label: o.label, on: !!v.on, counted: false, problem: '' };
+      if (!v.on) return d;
+      if (o.sizes && !v.big && !v.small) { d.problem = 'მიუთითე ისრის ზომა'; return d; }
+      if (o.color) {
+        if (!v.color) { d.problem = 'მიუთითე ფერი'; return d; }
+        if (!isColorOk(v.color, direction)) { d.problem = 'ფერი არ ემთხვევა ' + (direction || 'მიმართულებას'); return d; }
+      }
+      d.counted = true;
+      return d;
+    });
+    var count = details.filter(function (d) { return d.counted; }).length;
+    return { count: count, details: details };
+  }
+
+  function itemStatus(item, answers, setup, def) {
+    var a = answers[item.id];
+    switch (item.kind) {
+      case 'check':
+        return a === true ? { ok: true } : { ok: false, missing: item.title };
+      case 'tf': {
+        var t = a || {};
+        var miss = [];
+        if (!t.walked) miss.push('ტაიმფრეიმების გავლა D1 → H1 → M15 → M5');
+        if (!t.market) miss.push('ბაზრის მდგომარეობა');
+        if (t.market === 'trend' && !t.phase) miss.push('იმპულსი თუ უკუსვლა');
+        if (!t.screener) miss.push('Trend Screener-ზე გადამოწმება');
+        return miss.length ? { ok: false, missing: item.title + ': ' + miss.join(', ') } : { ok: true };
+      }
+      case 'confirmations': {
+        var c = countConfirmations(item, a, setup.direction);
+        var min = def.minConfirmations || 5;
+        if (!setup.direction) return { ok: false, missing: item.title + ': ჯერ აირჩიე BUY ან SELL', count: c.count };
+        return c.count >= min ? { ok: true, count: c.count }
+          : { ok: false, count: c.count, missing: item.title + ': ' + c.count + ' / ' + min + ' განსხვავებული დადასტურება' };
+      }
+      case 'sniperlator': {
+        var s = a || {};
+        var m = [];
+        if (!s.osc) m.push('ოსცილატორი');
+        if (!s.trendBar) m.push('Trend Bar');
+        return m.length ? { ok: false, missing: item.title + ': ' + m.join(', ') } : { ok: true };
+      }
+    }
+    return { ok: false, missing: item.title };
+  }
+
+  function validateRun(run, def) {
+    var missing = [];
+    var s = run.setup || {};
+    if (!s.instrument || !String(s.instrument).trim()) missing.push('ინსტრუმენტი');
+    if (!s.session) missing.push('სესია');
+    if (s.direction !== 'BUY' && s.direction !== 'SELL') missing.push('მიმართულება BUY / SELL');
+    if (s.account !== 'demo' && s.account !== 'real') missing.push('ანგარიში');
+    var done = 0;
+    var statuses = {};
+    def.items.forEach(function (it) {
+      var st = itemStatus(it, run.answers || {}, s, def);
+      statuses[it.id] = st;
+      if (st.ok) done++; else missing.push(st.missing);
+    });
+    return { ok: missing.length === 0, done: done, total: def.items.length, missing: missing, statuses: statuses };
+  }
+
+  // Marks the run as completed — only if every required condition holds.
+  function completeRun(run, def, ctx) {
+    if (run.mode === 'advanced' && !(ctx && ctx.advancedUnlocked)) throw new Error('მოწინავე ჩეკლისტი ჯერ ჩაკეტილია');
+    var v = validateRun(run, def);
+    if (!v.ok) throw new Error('ჩეკლისტი არ არის შევსებული: ' + v.missing.join('; '));
+    var r = clone(run);
+    r.completedAt = nowIso(ctx && ctx.now);
+    r.completedSig = runSignature(r, def);
+    return r;
+  }
+
+  function isRunCompleted(run, def) {
+    return !!(run && run.completedAt && run.completedSig === runSignature(run, def) && validateRun(run, def).ok);
+  }
+
+  function makeSnapshot(run, def, passed, at) {
+    var conf = null;
+    def.items.forEach(function (it) {
+      if (it.kind === 'confirmations') conf = countConfirmations(it, run.answers[it.id], run.setup.direction);
+    });
+    return {
+      checklistId: def.id,
+      version: def.version,
+      title: def.title,
+      items: clone(def.items),            // texts frozen as they were at entry time
+      minConfirmations: def.minConfirmations || null,
+      setup: clone(run.setup),
+      answers: clone(run.answers),
+      confirmations: conf,
+      passed: !!passed,
+      startedAt: run.startedAt,
+      completedAt: run.completedAt || null,
+      recordedAt: at
+    };
+  }
+
+  // Records the user's confirmed entry (or skip) in the journal.
+  // Re-validates here — never trusts a disabled button alone.
+  // Idempotent per runId: a double tap returns the existing entry.
+  function recordFromRun(data, run, def, kind, ctx) {
+    ctx = ctx || {};
+    var existing = data.entries.find(function (e) { return e.runId === run.runId; });
+    if (existing) return { data: data, entry: existing, created: false };
+    var at = nowIso(ctx.now);
+    var passed = isRunCompleted(run, def);
+    if (kind === 'entered') {
+      if (run.mode === 'advanced' && !ctx.advancedUnlocked) throw new Error('მოწინავე ჩეკლისტი ჯერ ჩაკეტილია');
+      if (!passed) throw new Error('შესვლის ჩაწერა შეუძლებელია: ჩეკლისტი არ არის დასრულებული ან შეიცვალა');
+    } else if (kind !== 'skipped') {
+      throw new Error('უცნობი მოქმედება');
+    }
+    var s = run.setup;
+    var entry = {
+      id: uid('trade'),
+      runId: run.runId,
+      status: kind === 'entered' ? 'open' : 'skipped',
+      mode: run.mode,
+      account: s.account,
+      isTest: false,
+      markedDuplicate: false,
+      createdAt: at,
+      updatedAt: at,
+      enteredAt: kind === 'entered' ? at : null,
+      closedAt: null,
+      journal: {
+        date: at.slice(0, 10),
+        session: s.session || '',
+        instrument: (s.instrument || '').trim().toUpperCase(),
+        direction: s.direction || '',
+        stop: '',
+        tps: [''],
+        entryReason: '',
+        exitReason: '',
+        result: '',
+        emotion: ''
+      },
+      snapshot: makeSnapshot(run, def, passed, at)
+    };
+    var d = clone(data);
+    d.entries.push(entry);
+    d.draft = null;
+    return { data: d, entry: entry, created: true };
+  }
+
+  var JOURNAL_FIELDS = ['date', 'session', 'instrument', 'direction', 'stop', 'tps', 'entryReason', 'exitReason', 'result', 'emotion'];
+
+  function updateEntry(data, id, patch, ctx) {
+    var d = clone(data);
+    var e = d.entries.find(function (x) { return x.id === id; });
+    if (!e) throw new Error('ჩანაწერი ვერ მოიძებნა');
+    if (patch.journal) {
+      JOURNAL_FIELDS.forEach(function (k) {
+        if (k in patch.journal) e.journal[k] = clone(patch.journal[k]);
+      });
+    }
+    ['isTest', 'markedDuplicate'].forEach(function (k) { if (k in patch) e[k] = !!patch[k]; });
+    if ('account' in patch && (patch.account === 'demo' || patch.account === 'real')) e.account = patch.account;
+    e.updatedAt = nowIso(ctx && ctx.now);
+    // e.snapshot is never touched here.
+    return { data: d, entry: e };
+  }
+
+  // Closing is never blocked by an incomplete journal.
+  function closeEntry(data, id, ctx) {
+    var d = clone(data);
+    var e = d.entries.find(function (x) { return x.id === id; });
+    if (!e) throw new Error('ჩანაწერი ვერ მოიძებნა');
+    if (e.status !== 'open') throw new Error('მხოლოდ ღია გარიგება იხურება');
+    e.status = 'closed';
+    e.closedAt = nowIso(ctx && ctx.now);
+    e.updatedAt = e.closedAt;
+    return { data: d, entry: e };
+  }
+
+  function reopenEntry(data, id, ctx) {
+    var d = clone(data);
+    var e = d.entries.find(function (x) { return x.id === id; });
+    if (!e || e.status !== 'closed') throw new Error('მხოლოდ დახურული გარიგება იხსნება');
+    e.status = 'open'; e.closedAt = null; e.updatedAt = nowIso(ctx && ctx.now);
+    return { data: d, entry: e };
+  }
+
+  function parseResult(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim().replace(',', '.').replace(/\s/g, '');
+    if (!/^[+-]?\d+(\.\d+)?$/.test(s)) return null;
+    return parseFloat(s);
+  }
+
+  function journalMissing(j) {
+    var m = [];
+    var blank = function (x) { return x === null || x === undefined || String(x).trim() === ''; };
+    if (blank(j.date)) m.push('თარიღი');
+    if (blank(j.session)) m.push('სესია');
+    if (blank(j.instrument)) m.push('ინსტრუმენტი');
+    if (j.direction !== 'BUY' && j.direction !== 'SELL') m.push('BUY / SELL');
+    if (blank(j.stop)) m.push('სტოპი');
+    if (!Array.isArray(j.tps) || !j.tps.some(function (t) { return !blank(t); })) m.push('მინიმუმ ერთი TP');
+    if (blank(j.entryReason)) m.push('შესვლის მიზეზი');
+    if (blank(j.exitReason)) m.push('გამოსვლის მიზეზი');
+    if (parseResult(j.result) === null) m.push('შედეგი $ (+/− ან 0)');
+    if (blank(j.emotion)) m.push('ემოცია');
+    return m;
+  }
+
+  function snapshotPassedBeforeEntry(e) {
+    var s = e.snapshot;
+    return !!(s && s.passed && s.completedAt && e.enteredAt && s.completedAt <= e.enteredAt);
+  }
+
+  // Why an entry does / doesn't count toward the demo threshold.
+  function evaluateEntries(data) {
+    var seenRuns = {};
+    var seenIds = {};
+    return data.entries.map(function (e) {
+      var reasons = [];
+      var dup = (e.runId && seenRuns[e.runId]) || seenIds[e.id];
+      if (e.runId) seenRuns[e.runId] = true;
+      seenIds[e.id] = true;
+      if (e.status === 'skipped') reasons.push('გამოტოვებული');
+      else if (e.status === 'open') reasons.push('ღიაა — დახურე გარიგება');
+      else if (e.status !== 'closed') reasons.push('დრაფტი');
+      if (e.status !== 'skipped') {
+        if (e.account !== 'demo') reasons.push('არ არის დემო ანგარიში');
+        if (e.isTest) reasons.push('სატესტოდ მონიშნული');
+        if (e.markedDuplicate || dup) reasons.push('დუბლიკატი');
+        if (!snapshotPassedBeforeEntry(e)) reasons.push('ჩეკლისტი არ იყო დადასტურებული შესვლამდე');
+        var jm = journalMissing(e.journal || {});
+        if (jm.length) reasons.push('ჟურნალს აკლია: ' + jm.join(', '));
+      }
+      return { id: e.id, counted: reasons.length === 0, reasons: reasons };
+    });
+  }
+
+  function progress(data, config) {
+    var evals = evaluateEntries(data);
+    var counted = evals.filter(function (x) { return x.counted; }).length;
+    var required = (config && config.requiredDemoTrades) || DEFAULT_CONFIG.requiredDemoTrades;
+    return { counted: counted, required: required, unlocked: counted >= required, evals: evals };
+  }
+
+  function mergeImport(data, incoming) {
+    if (!incoming || !Array.isArray(incoming.entries)) throw new Error('ფაილის ფორმატი არასწორია');
+    var d = clone(data);
+    var ids = {}; var runs = {};
+    d.entries.forEach(function (e) { ids[e.id] = true; if (e.runId) runs[e.runId] = true; });
+    var added = 0;
+    incoming.entries.forEach(function (e) {
+      if (!e || !e.id || ids[e.id] || (e.runId && runs[e.runId])) return;
+      d.entries.push(clone(e)); ids[e.id] = true; if (e.runId) runs[e.runId] = true; added++;
+    });
+    return { data: d, added: added };
+  }
+
+  return {
+    DATA_KEY: DATA_KEY, CONFIG_KEY: CONFIG_KEY, DEFAULT_CONFIG: DEFAULT_CONFIG,
+    CHECKLISTS: CHECKLISTS, SESSIONS: SESSIONS, COLOR_FOR: COLOR_FOR,
+    clone: clone, uid: uid,
+    emptyData: emptyData, loadData: loadData, saveData: saveData, loadConfig: loadConfig, saveConfig: saveConfig,
+    newRun: newRun, changeSetup: changeSetup, validateRun: validateRun, completeRun: completeRun,
+    isRunCompleted: isRunCompleted, countConfirmations: countConfirmations, runSignature: runSignature,
+    recordFromRun: recordFromRun, updateEntry: updateEntry, closeEntry: closeEntry, reopenEntry: reopenEntry,
+    journalMissing: journalMissing, parseResult: parseResult, evaluateEntries: evaluateEntries,
+    progress: progress, mergeImport: mergeImport
+  };
+});
+
+</script>
+  <script>
+/* Sniper Discipline — UI. All data stays in this browser (localStorage). */
+(function () {
+  'use strict';
+  var C = window.SDCore;
+  // localStorage with an in-memory fallback (e.g. private mode or sandboxed previews).
+  var S = (function () {
+    try { var t = '__sd_test__'; window.localStorage.setItem(t, '1'); window.localStorage.removeItem(t); return window.localStorage; }
+    catch (e) {
+      var mem = {};
+      setTimeout(function () { toast('ეს ბრაუზერი მონაცემებს ვერ ინახავს — გადატვირთვისას ჩანაწერები დაიკარგება.'); }, 300);
+      return { getItem: function (k) { return k in mem ? mem[k] : null; }, setItem: function (k, v) { mem[k] = String(v); } };
+    }
+  })();
+
+  var data = C.loadData(S);
+  var config = C.loadConfig(S);
+  var busy = false;
+  var viewEl = document.getElementById('view');
+
+  var INSTRUMENTS = ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'NZDUSD', 'EURJPY', 'GBPJPY', 'XAUUSD', 'US30', 'NAS100'];
+  var EMOTIONS = ['მშვიდი', 'თავდაჯერებული', 'მოუთმენელი', 'შიში', 'სიხარბე', 'FOMO', 'დაღლილი', 'გაღიზიანებული'];
+  var EXIT_REASONS = ['EXIT 1', 'INV', 'საპირისპირო Scorecard', 'Sniperlator-ის დივერგენცია', 'ხელით დავხურე', 'სხვა'];
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function persist() { C.saveData(S, data); }
+  function prog() { return C.progress(data, config); }
+  function defFor(mode) { return C.CHECKLISTS[mode]; }
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 3200);
+  }
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    return d.toLocaleDateString('ka-GE') + ' ' + d.toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' });
+  }
+  function dirBadge(dir) {
+    if (dir === 'BUY') return '<span class="badge buy">▲ BUY</span>';
+    if (dir === 'SELL') return '<span class="badge sell">▼ SELL</span>';
+    return '<span class="badge notcounted">— მიმართულება</span>';
+  }
+  var STATUS_TXT = { open: 'ღია', closed: 'დახურული', skipped: 'გამოტოვებული' };
+
+  function getRun() {
+    if (!data.draft) {
+      data.draft = C.newRun('beginner');
+      persist();
+    }
+    if (data.draft.mode === 'advanced' && !prog().unlocked) {
+      data.draft = C.changeSetup(data.draft, 'mode', 'beginner').run;
+      persist();
+    }
+    return data.draft;
+  }
+
+  // ------------------------------------------------------------------ routing
+  function route() {
+    var h = location.hash.replace(/^#\/?/, '');
+    var parts = h.split('/');
+    return { name: parts[0] || 'checklist', id: parts[1] ? decodeURIComponent(parts[1]) : null };
+  }
+  function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+
+  function render() {
+    var r = route();
+    var tab = r.name === 'entry' ? 'journal' : r.name;
+    document.querySelectorAll('.tabs a').forEach(function (a) {
+      if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var y = window.scrollY;
+    if (r.name === 'journal') viewEl.innerHTML = journalView();
+    else if (r.name === 'entry') viewEl.innerHTML = entryView(r.id);
+    else if (r.name === 'progress') viewEl.innerHTML = progressView();
+    else viewEl.innerHTML = checklistView();
+    if (render.keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
+    render.keepScroll = false;
+  }
+  function rerender() { render.keepScroll = true; render(); }
+
+  // ------------------------------------------------------------ checklist view
+  function checklistView() {
+    var run = getRun();
+    var p = prog();
+    var def = defFor(run.mode);
+    var completed = C.isRunCompleted(run, def);
+    var s = run.setup;
+    var h = '';
+    h += '<h1>ვაჭრობამდე</h1><p class="sub">ყველა პუნქტი იწყება მოუნიშნავად. მონიშნე მხოლოდ ის, რაც ნამდვილად შეამოწმე.</p>';
+
+    h += '<section class="card"><h2>რეჟიმი</h2><div class="seg" role="group" aria-label="რეჟიმი">' +
+      '<button type="button" data-action="mode" data-value="beginner" aria-pressed="' + (run.mode === 'beginner') + '">დამწყები</button>' +
+      '<button type="button" data-action="mode" data-value="advanced" aria-pressed="' + (run.mode === 'advanced') + '"' + (p.unlocked ? '' : ' disabled') + '>' +
+      (p.unlocked ? 'მოწინავე' : '🔒 მოწინავე (' + p.counted + ' / ' + p.required + ')') + '</button></div>';
+    if (!p.unlocked) h += '<p class="hint">მოწინავე ჩეკლისტი გაიხსნება ' + p.required + ' ჩათვლილი დემო გარიგების შემდეგ. <a href="#progress">რა აკლია?</a></p>';
+    else h += '<p class="hint">მოწინავე ჩეკლისტის გახსნა არ ნიშნავს რეალურ ანგარიშზე ვაჭრობის ნებართვას. ის დემოზეც გამოიყენება.</p>';
+    h += '</section>';
+
+    h += '<section class="card"><h2>გარიგება</h2>';
+    h += '<label class="field">ანგარიში</label><div class="seg" role="group" aria-label="ანგარიში">' +
+      '<button type="button" data-action="setup" data-field="account" data-value="demo" aria-pressed="' + (s.account === 'demo') + '">დემო</button>' +
+      '<button type="button" data-action="setup" data-field="account" data-value="real" aria-pressed="' + (s.account === 'real') + '">რეალური</button></div>';
+    if (s.account === 'real') h += '<p class="warnbox">რეალური ანგარიში: აპი ვაჭრობის ნებართვას არ იძლევა და პროგრესში ეს გარიგება არ ჩაითვლება.</p>';
+    h += '<label class="field" for="instrument">ინსტრუმენტი / წყვილი</label>' +
+      '<input id="instrument" type="text" list="instr-list" autocomplete="off" autocapitalize="characters" placeholder="მაგ. EURUSD" value="' + esc(s.instrument) + '" data-setup-text="instrument">' +
+      '<datalist id="instr-list">' + INSTRUMENTS.map(function (i) { return '<option value="' + i + '">'; }).join('') + '</datalist>';
+    h += '<label class="field" for="session">სესია</label><select id="session" data-setup-select="session"><option value="">— აირჩიე —</option>' +
+      C.SESSIONS.map(function (x) { return '<option' + (x === s.session ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
+    h += '<label class="field">მიმართულება</label><div class="seg dir" role="group" aria-label="მიმართულება">' +
+      '<button type="button" class="buy" data-action="setup" data-field="direction" data-value="BUY" aria-pressed="' + (s.direction === 'BUY') + '">▲ BUY · ყიდვა</button>' +
+      '<button type="button" class="sell" data-action="setup" data-field="direction" data-value="SELL" aria-pressed="' + (s.direction === 'SELL') + '">▼ SELL · გაყიდვა</button></div>';
+    h += '<p class="hint">ინსტრუმენტის, მიმართულების ან რეჟიმის შეცვლა ყველა მონიშვნას აუქმებს.</p></section>';
+
+    if (run.mode === 'beginner') h += trainingBox();
+
+    h += '<section class="card"><h2>' + esc(def.title) + '</h2><p class="sub">' + esc(def.subtitle) + ' · ვერსია ' + esc(def.version) + '</p>';
+    h += '<fieldset id="items" style="border:0;padding:0;margin:0"' + (completed ? ' disabled' : '') + '>';
+    def.items.forEach(function (it, i) { h += itemHtml(it, i, run, def); });
+    h += '</fieldset></section>';
+
+    h += '<section class="status" id="status">' + statusHtml(run, def, completed) + '</section>';
+    return h;
+  }
+
+  function trainingBox() {
+    var st = weekStats();
+    return '<section class="card info"><details><summary>ვარჯიში დემოზე — სასწავლო მითითება</summary>' +
+      '<p><b>საწყისი ეტაპი:</b> 15–20 გარიგება კვირაში, საშუალოდ დაახლოებით 3 დღეში.<br>' +
+      '<b>მეორე კვირიდან:</b> ერთი და იგივე 3 ტაიმფრეიმი; მაქსიმუმ 3 გარიგება დღეში.</p>' +
+      '<p>ეს კვირა: <b>' + st.week + '</b> გარიგება · დღეს: <b>' + st.today + '</b></p>' +
+      '<p class="small">ეს მითითებაა, არა სამიზნე. ნუ შეხვალ გარიგებაში მხოლოდ რაოდენობის შესავსებად — გამოტოვებაც სწორი გადაწყვეტილებაა.</p>' +
+      (st.today >= 3 ? '<p class="warnbox">დღეს უკვე ' + st.today + ' გარიგება გაქვს. მითითება მეორე კვირიდან: მაქსიმუმ 3 დღეში.</p>' : '') +
+      '</details></section>';
+  }
+
+  function weekStats() {
+    var now = new Date();
+    var today = now.toDateString();
+    var monday = new Date(now); monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    var week = 0, td = 0;
+    data.entries.forEach(function (e) {
+      if (!e.enteredAt) return;
+      var d = new Date(e.enteredAt);
+      if (d >= monday) week++;
+      if (d.toDateString() === today) td++;
+    });
+    return { week: week, today: td };
+  }
+
+  function checkbox(attrs, checked, label, cls) {
+    return '<label class="check ' + (cls || '') + '"><input type="checkbox" ' + attrs + (checked ? ' checked' : '') + '><span>' + label + '</span></label>';
+  }
+
+  function itemHtml(it, i, run, def) {
+    var a = run.answers[it.id];
+    var st = C.validateRun(run, def).statuses[it.id];
+    var h = '<div class="item' + (st.ok ? ' done' : '') + '" data-item="' + it.id + '"><div class="num">' + String(i + 1).padStart(2, '0') + '</div><div class="body">';
+    h += '<div class="title">' + esc(it.title) + '</div>';
+    if (it.kind === 'check') {
+      h += checkbox('data-answer="' + it.id + '"', a === true, esc(it.text), 'main');
+    } else {
+      h += '<div class="text">' + esc(it.text) + '</div>';
+    }
+    if (it.kind === 'tf') {
+      var t = a || {};
+      h += checkbox('data-sub="tf.walked"', t.walked, 'გავიარე D1 → H1 → M15 → M5');
+      h += '<label class="field">ბაზარი</label><div class="seg" role="group">' +
+        '<button type="button" data-action="sub" data-path="tf.market" data-value="consolidation" aria-pressed="' + (t.market === 'consolidation') + '">კონსოლიდაცია</button>' +
+        '<button type="button" data-action="sub" data-path="tf.market" data-value="trend" aria-pressed="' + (t.market === 'trend') + '">ტრენდი</button></div>';
+      if (t.market === 'trend') {
+        h += '<label class="field">ტრენდის ფაზა</label><div class="seg" role="group">' +
+          '<button type="button" data-action="sub" data-path="tf.phase" data-value="impulse" aria-pressed="' + (t.phase === 'impulse') + '">იმპულსი</button>' +
+          '<button type="button" data-action="sub" data-path="tf.phase" data-value="pullback" aria-pressed="' + (t.phase === 'pullback') + '">უკუსვლა</button></div>';
+      }
+      h += checkbox('data-sub="tf.screener"', t.screener, 'გადავამოწმე Trend Screener-ზე');
+    }
+    if (it.kind === 'confirmations') h += confirmationsHtml(it, a || {}, run, def);
+    if (it.kind === 'sniperlator') {
+      var sn = a || {};
+      h += checkbox('data-sub="sniperlator.osc"', sn.osc, 'შევამოწმე ოსცილატორი', 'main');
+      h += checkbox('data-sub="sniperlator.trendBar"', sn.trendBar, 'შევამოწმე Trend Bar', 'main');
+      h += '<label class="field">Trend Bar-ის ფერი (არასავალდებულო)</label>' + colorPick('sniperlator.color', sn.color);
+      if (sn.color && run.setup.direction && sn.color !== C.COLOR_FOR[run.setup.direction]) h += '<p class="warnbox">Trend Bar-ის ფერი არ ემთხვევა ' + run.setup.direction + '-ს.</p>';
+      h += '<div class="hint">დამატებით რა დაინახე:</div>';
+      [['divergence', 'დივერგენცია'], ['dots', 'წერტილები'], ['bounce', 'ასხლეტა რეტესტიდან ან რევერსალის ზოლიდან'], ['cloud', 'ღრუბელი']].forEach(function (o) {
+        h += checkbox('data-sub="sniperlator.' + o[0] + '"', sn[o[0]], o[1]);
+      });
+      h += '<input type="text" placeholder="შენიშვნა (არასავალდებულო)" data-note="sniperlator.note" value="' + esc(sn.note) + '">';
+    }
+    if (it.hint) h += '<div class="hint">' + esc(it.hint) + '</div>';
+    if (it.id === 'risk') h += '<span class="guess">ვარაუდი: დეტალური წესი ფურცელზე არ არის</span>';
+    h += '</div></div>';
+    return h;
+  }
+
+  function colorPick(path, val) {
+    return '<div class="colorpick" role="group">' +
+      '<button type="button" class="c-blue" data-action="sub" data-path="' + path + '" data-value="blue" aria-pressed="' + (val === 'blue') + '">● ლურჯი (BUY)</button>' +
+      '<button type="button" class="c-red" data-action="sub" data-path="' + path + '" data-value="red" aria-pressed="' + (val === 'red') + '">● წითელი (SELL)</button></div>';
+  }
+
+  function confirmationsHtml(it, a, run, def) {
+    var res = C.countConfirmations(it, a, run.setup.direction);
+    var min = def.minConfirmations || 5;
+    var h = '<p><span class="counter" id="conf-count">' + res.count + ' / ' + min + '</span> განსხვავებული დადასტურება <span class="small muted">(რეკომენდებულია 5–7)</span></p>';
+    if (!run.setup.direction) h += '<p class="warnbox">ფერით დადასტურება მიმართულებაზეა დამოკიდებული — ჯერ აირჩიე BUY ან SELL.</p>';
+    it.options.forEach(function (o, idx) {
+      var v = a[o.id] || {};
+      var d = res.details[idx];
+      var cls = d.counted ? ' counted' : (d.problem ? ' problem' : '');
+      h += '<div class="conf' + cls + '" data-conf="' + o.id + '">';
+      h += checkbox('data-sub="conf.' + o.id + '.on"', v.on, '<b>' + esc(o.label) + ':</b> ' + esc(o.text) + (d.counted ? ' <span class="yes">✓ ითვლება</span>' : ''));
+      if (v.on) {
+        h += '<div class="detail">';
+        if (o.sizes) {
+          h += '<div class="row">' + checkbox('data-sub="conf.' + o.id + '.big"', v.big, 'დიდი ისარი') + checkbox('data-sub="conf.' + o.id + '.small"', v.small, 'პატარა ისარი') + '</div>';
+        }
+        if (o.color) h += colorPick('conf.' + o.id + '.color', v.color);
+        if (o.score) h += '<input type="text" inputmode="decimal" placeholder="Scorecard-ის ქულა" data-note="conf.' + o.id + '.score" value="' + esc(v.score) + '" style="margin-top:6px">';
+        h += '<input type="text" placeholder="რა დაინახე? (არასავალდებულო)" data-note="conf.' + o.id + '.note" value="' + esc(v.note) + '" style="margin-top:6px">';
+        h += '</div>';
+        if (d.problem) h += '<div class="problemtxt">არ ითვლება: ' + esc(d.problem) + '</div>';
+      }
+      h += '</div>';
+    });
+    return h;
+  }
+
+  function statusHtml(run, def, completed) {
+    var v = C.validateRun(run, def);
+    var pct = Math.round(100 * v.done / v.total);
+    var h = '';
+    if (completed) {
+      h += '<div class="passed" id="passed">✓ ჩეკლისტი გავლილია</div>';
+      h += '<div class="stack">' +
+        '<button type="button" class="btn-ok" data-action="enter" id="btn-enter">გარიგებაში შევედი</button>' +
+        '<p class="hint" style="margin:0">მხოლოდ ჟურნალში ჩაიწერს შენს დადასტურებულ შესვლას. ორდერი არ იგზავნება.</p>' +
+        '<div class="row"><button type="button" class="btn-secondary" data-action="skip" id="btn-skip">გამოვტოვე</button>' +
+        '<button type="button" class="btn-secondary" data-action="uncomplete">ჩეკლისტის შეცვლა</button></div></div>';
+      return h;
+    }
+    h += '<div><span class="counter" id="items-progress">' + v.done + ' / ' + v.total + '</span> პუნქტი შესრულებულია</div>';
+    h += '<div class="bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div>';
+    if (v.missing.length) {
+      h += '<div class="missing" id="missing"><b>აკლია:</b><ul>' + v.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>';
+    }
+    h += '<div class="stack"><button type="button" class="btn-primary" data-action="complete" id="btn-complete"' + (v.ok ? '' : ' disabled aria-disabled="true"') + '>ჩეკლისტის დასრულება</button>' +
+      '<button type="button" class="btn-link" data-action="skip" id="btn-skip">გამოვტოვე ეს გარიგება</button></div>';
+    return h;
+  }
+
+  function refreshStatus() {
+    var run = getRun(); var def = defFor(run.mode);
+    var el = document.getElementById('status');
+    if (el) el.innerHTML = statusHtml(run, def, C.isRunCompleted(run, def));
+  }
+
+  function setPath(obj, path, value) {
+    var parts = path.split('.');
+    var o = obj;
+    for (var i = 0; i < parts.length - 1; i++) {
+      if (!o[parts[i]] || typeof o[parts[i]] !== 'object') o[parts[i]] = {};
+      o = o[parts[i]];
+    }
+    o[parts[parts.length - 1]] = value;
+  }
+
+  function editAnswers(fn) {
+    var run = getRun();
+    if (run.completedAt) { toast('ჩეკლისტი დასრულებულია. შესაცვლელად დააჭირე „ჩეკლისტის შეცვლა“.'); rerender(); return false; }
+    fn(run.answers);
+    persist();
+    return true;
+  }
+
+  function applySetup(field, value) {
+    var res = C.changeSetup(getRun(), field, value);
+    data.draft = res.run;
+    persist();
+    if (res.reset) toast('შეიცვალა ' + ({ mode: 'რეჟიმი', instrument: 'ინსტრუმენტი', direction: 'მიმართულება' }[field]) + ' — წინა მონიშვნები გაუქმდა.');
+    else if (res.uncompleted) toast('პარამეტრი შეიცვალა — ჩეკლისტი ხელახლა დაასრულე.');
+    rerender();
+  }
+
+  // --------------------------------------------------------------- journal list
+  function journalView() {
+    var p = prog();
+    var evals = {}; p.evals.forEach(function (e) { evals[e.id] = e; });
+    var list = data.entries.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
+    var h = '<h1>ჟურნალი</h1><p class="sub">ერთი გარიგება = ერთი ჩანაწერი. ჩათვლილი დემო გარიგებები: <b>' + p.counted + ' / ' + p.required + '</b></p>';
+    if (!list.length) return h + '<div class="card empty">ჩანაწერები ჯერ არ არის.<br>დაიწყე <a href="#checklist">ჩეკლისტით</a>.</div>';
+    list.forEach(function (e) {
+      var ev = evals[e.id];
+      var j = e.journal;
+      var r = C.parseResult(j.result);
+      h += '<a class="card entry-card" href="#entry/' + encodeURIComponent(e.id) + '" data-entry="' + esc(e.id) + '">' +
+        '<div class="top"><b>' + esc(j.instrument || '—') + '</b>' + dirBadge(j.direction) + '</div>' +
+        '<div class="top" style="margin-top:6px"><span class="meta">' + esc(j.date) + ' · ' + esc(j.session || '—') + ' · ' + (e.account === 'demo' ? 'დემო' : 'რეალური') + ' · ' + (e.mode === 'advanced' ? 'მოწინავე' : 'დამწყები') + '</span>' +
+        '<span class="badge ' + e.status + '">' + STATUS_TXT[e.status] + '</span></div>' +
+        (r !== null ? '<div class="meta">შედეგი: <b>' + (r > 0 ? '+' : '') + r + ' $</b></div>' : '') +
+        (ev.counted ? '<div><span class="badge counted">✓ ჩაითვალა პროგრესში</span></div>'
+          : '<div class="why">არ ითვლება: ' + esc(ev.reasons.join(' · ')) + '</div>') +
+        '</a>';
+    });
+    return h;
+  }
+
+  // --------------------------------------------------------------- entry detail
+  function entryView(id) {
+    var e = data.entries.find(function (x) { return x.id === id; });
+    if (!e) return '<div class="card empty">ჩანაწერი ვერ მოიძებნა. <a href="#journal">ჟურნალში დაბრუნება</a></div>';
+    var ev = prog().evals.find(function (x) { return x.id === id; });
+    var j = e.journal;
+    var h = '<p><a href="#journal">← ჟურნალი</a></p>';
+    h += '<h1>' + esc(j.instrument || 'გარიგება') + ' ' + dirBadge(j.direction) + '</h1>';
+    h += '<p class="sub"><span class="badge ' + e.status + '">' + STATUS_TXT[e.status] + '</span> · ' +
+      (e.enteredAt ? 'შესვლა დადასტურდა: ' + fmtTime(e.enteredAt) : 'ჩაწერილია: ' + fmtTime(e.createdAt)) + (e.closedAt ? ' · დაიხურა: ' + fmtTime(e.closedAt) : '') + '</p>';
+    h += '<section class="card" id="count-status">' + countStatusHtml(e, ev) + '</section>';
+
+    if (e.status === 'skipped') {
+      h += '<section class="card"><p>ეს გარიგება გამოტოვებულია და პროგრესში არ ითვლება.</p>' +
+        '<label class="field" for="j-note">შენიშვნა (არასავალდებულო)</label><textarea id="j-note" data-j="entryReason" placeholder="რატომ გამოტოვე?">' + esc(j.entryReason) + '</textarea></section>';
+      h += snapshotHtml(e.snapshot);
+      return h;
+    }
+
+    h += '<section class="card" id="journal-form"><h2>ჟურნალი</h2><p class="hint" style="margin-top:0">ყველა ველი ხელით ივსება და შესწორებადია. ცვლილებები ავტომატურად ინახება.</p>';
+    h += '<div class="row"><div><label class="field" for="j-date">თარიღი</label><input id="j-date" type="date" data-j="date" value="' + esc(j.date) + '"></div>' +
+      '<div><label class="field" for="j-session">სესია</label><select id="j-session" data-j="session"><option value="">— აირჩიე —</option>' +
+      C.SESSIONS.map(function (x) { return '<option' + (x === j.session ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div></div>';
+    h += '<label class="field" for="j-instrument">ინსტრუმენტი / წყვილი</label><input id="j-instrument" type="text" list="instr-list2" autocapitalize="characters" data-j="instrument" value="' + esc(j.instrument) + '">' +
+      '<datalist id="instr-list2">' + INSTRUMENTS.map(function (i) { return '<option value="' + i + '">'; }).join('') + '</datalist>';
+    h += '<label class="field">მიმართულება</label><div class="seg dir" role="group">' +
+      '<button type="button" class="buy" data-action="jdir" data-value="BUY" aria-pressed="' + (j.direction === 'BUY') + '">▲ BUY · ყიდვა</button>' +
+      '<button type="button" class="sell" data-action="jdir" data-value="SELL" aria-pressed="' + (j.direction === 'SELL') + '">▼ SELL · გაყიდვა</button></div>';
+    h += '<label class="field" for="j-stop">სტოპი</label><input id="j-stop" type="text" inputmode="decimal" data-j="stop" value="' + esc(j.stop) + '" placeholder="მაგ. 1.08250">';
+    h += '<label class="field">Take Profit (ერთი ან რამდენიმე)</label><div class="tps">';
+    (j.tps && j.tps.length ? j.tps : ['']).forEach(function (tp, i) {
+      h += '<div class="row"><input type="text" inputmode="decimal" aria-label="TP ' + (i + 1) + '" placeholder="TP ' + (i + 1) + '" data-tp="' + i + '" value="' + esc(tp) + '">' +
+        '<button type="button" class="btn-secondary" data-action="tp-remove" data-index="' + i + '" aria-label="TP ' + (i + 1) + ' წაშლა">×</button></div>';
+    });
+    h += '<button type="button" class="btn-secondary btn-small" data-action="tp-add">+ TP დამატება</button></div>';
+    h += '<label class="field" for="j-entry">შესვლის მიზეზი</label><textarea id="j-entry" data-j="entryReason">' + esc(j.entryReason) + '</textarea>';
+    h += '<label class="field" for="j-exit">გამოსვლის მიზეზი</label><input id="j-exit" type="text" list="exit-list" data-j="exitReason" value="' + esc(j.exitReason) + '" placeholder="მაგ. EXIT 1, INV…">' +
+      '<datalist id="exit-list">' + EXIT_REASONS.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
+    h += '<label class="field" for="j-result">შედეგი დოლარში (+ / − ან 0)</label><input id="j-result" type="text" inputmode="decimal" data-j="result" value="' + esc(j.result) + '" placeholder="+25 / -10 / 0">';
+    h += '<label class="field" for="j-emotion">ემოცია</label><input id="j-emotion" type="text" list="emo-list" data-j="emotion" value="' + esc(j.emotion) + '">' +
+      '<datalist id="emo-list">' + EMOTIONS.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
+    h += '</section>';
+
+    h += '<section class="card"><h2>ჩანაწერის პარამეტრები</h2>' +
+      '<label class="field">ანგარიში</label><div class="seg" role="group">' +
+      '<button type="button" data-action="eacc" data-value="demo" aria-pressed="' + (e.account === 'demo') + '">დემო</button>' +
+      '<button type="button" data-action="eacc" data-value="real" aria-pressed="' + (e.account === 'real') + '">რეალური</button></div>' +
+      checkbox('data-flag="isTest"', e.isTest, 'სატესტო ჩანაწერი (არ ითვლება)') +
+      checkbox('data-flag="markedDuplicate"', e.markedDuplicate, 'დუბლიკატი (არ ითვლება)') + '</section>';
+
+    h += '<section class="card stack">';
+    if (e.status === 'open') h += '<button type="button" class="btn-primary" data-action="close" id="btn-close">გარიგების დახურვა</button><p class="hint">დახურვა არასრული ჟურნალითაც შეიძლება; პროგრესში ჩაითვლება მხოლოდ სრულად შევსების შემდეგ.</p>';
+    else h += '<button type="button" class="btn-secondary" data-action="reopen">ხელახლა გახსნა</button>';
+    h += '</section>';
+    h += snapshotHtml(e.snapshot);
+    return h;
+  }
+
+  function countStatusHtml(e, ev) {
+    if (ev.counted) return '<span class="badge counted">✓ ჩაითვალა დემო პროგრესში</span>';
+    return '<b>პროგრესში ჯერ არ ითვლება:</b><ul class="small">' + ev.reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>';
+  }
+  function refreshCountStatus(id) {
+    var e = data.entries.find(function (x) { return x.id === id; });
+    var ev = prog().evals.find(function (x) { return x.id === id; });
+    var el = document.getElementById('count-status');
+    if (el && e && ev) el.innerHTML = countStatusHtml(e, ev);
+  }
+
+  // Renders ONLY from the frozen snapshot — never from current checklist texts.
+  function snapshotHtml(snap) {
+    if (!snap) return '';
+    var h = '<section class="card snap"><details id="snapshot"><summary>შესვლამდე ჩეკლისტის ასლი (' + esc(snap.version) + ')</summary>';
+    h += '<p class="small">' + esc(snap.title) + ' · ' + esc(snap.setup.instrument) + ' ' + esc(snap.setup.direction) + ' · ' + esc(snap.setup.session) + ' · ' + (snap.setup.account === 'demo' ? 'დემო' : 'რეალური') + '<br>' +
+      'დაწყება: ' + fmtTime(snap.startedAt) + ' · დასრულება: ' + fmtTime(snap.completedAt) + ' · ჩაწერა: ' + fmtTime(snap.recordedAt) + '<br>' +
+      'სტატუსი: ' + (snap.passed ? '<span class="yes">ჩეკლისტი გავლილი იყო</span>' : '<span class="no">ჩეკლისტი არ იყო გავლილი</span>') + '</p><ul>';
+    snap.items.forEach(function (it) {
+      var a = snap.answers[it.id];
+      if (it.kind === 'check') {
+        h += '<li>' + (a === true ? '<span class="yes">✓</span>' : '<span class="no">✗</span>') + ' <b>' + esc(it.title) + ':</b> <span data-snap-text="' + esc(it.id) + '">' + esc(it.text) + '</span></li>';
+      } else if (it.kind === 'tf') {
+        var t = a || {};
+        h += '<li><b>' + esc(it.title) + ':</b> ' + (t.walked ? 'ტაიმფრეიმები გავლილია' : 'ტაიმფრეიმები არ გაუვლია') + '; ბაზარი: ' +
+          ({ consolidation: 'კონსოლიდაცია', trend: 'ტრენდი' }[t.market] || '—') + (t.market === 'trend' ? ' (' + ({ impulse: 'იმპულსი', pullback: 'უკუსვლა' }[t.phase] || '—') + ')' : '') +
+          '; Trend Screener: ' + (t.screener ? 'კი' : 'არა') + '</li>';
+      } else if (it.kind === 'confirmations') {
+        var c = snap.confirmations || { count: 0, details: [] };
+        h += '<li><b>' + esc(it.title) + ':</b> ' + c.count + ' ჩათვლილი<ul>';
+        it.options.forEach(function (o) {
+          var v = (a || {})[o.id];
+          if (!v || !v.on) return;
+          var d = (c.details || []).find(function (x) { return x.id === o.id; }) || {};
+          var extra = [];
+          if (o.sizes) extra.push([v.big ? 'დიდი' : '', v.small ? 'პატარა' : ''].filter(Boolean).join(' + ') + ' ისარი');
+          if (v.color) extra.push(v.color === 'blue' ? 'ლურჯი' : 'წითელი');
+          if (v.score) extra.push('ქულა ' + v.score);
+          if (v.note) extra.push('„' + v.note + '“');
+          h += '<li>' + (d.counted ? '<span class="yes">✓</span>' : '<span class="no">✗</span>') + ' ' + esc(o.label) + (extra.length ? ' — ' + esc(extra.join(', ')) : '') + '</li>';
+        });
+        h += '</ul></li>';
+      } else if (it.kind === 'sniperlator') {
+        var s = a || {};
+        var seen = [['divergence', 'დივერგენცია'], ['dots', 'წერტილები'], ['bounce', 'ასხლეტა'], ['cloud', 'ღრუბელი']].filter(function (x) { return s[x[0]]; }).map(function (x) { return x[1]; });
+        h += '<li><b>' + esc(it.title) + ':</b> ოსცილატორი ' + (s.osc ? '✓' : '✗') + ', Trend Bar ' + (s.trendBar ? '✓' : '✗') +
+          (s.color ? ' (' + (s.color === 'blue' ? 'ლურჯი' : 'წითელი') + ')' : '') + (seen.length ? '; დამატებით: ' + esc(seen.join(', ')) : '') + (s.note ? '; „' + esc(s.note) + '“' : '') + '</li>';
+      }
+    });
+    h += '</ul></details></section>';
+    return h;
+  }
+
+  // -------------------------------------------------------------- progress view
+  function progressView() {
+    var p = prog();
+    var pct = Math.min(100, Math.round(100 * p.counted / p.required));
+    var h = '<h1>პროგრესი</h1><p class="sub">ითვლება მხოლოდ უნიკალური, დახურული დემო გარიგება სრული ჟურნალით და შესვლამდე დადასტურებული ჩეკლისტით.</p>';
+    h += '<section class="card"><div class="big" id="progress-count">' + p.counted + ' / ' + p.required + '</div>' +
+      '<div class="bar"><span style="width:' + pct + '%"></span></div>';
+    if (p.unlocked) h += '<p class="passed" id="advanced-state">🔓 მოწინავე ჩეკლისტი გახსნილია</p><p class="warnbox">ეს არ ნიშნავს რეალურ ანგარიშზე ვაჭრობის ნებართვას. მოწინავე ჩეკლისტი დემოზეც გამოიყენე. დამწყების რეჟიმიც ხელმისაწვდომი რჩება.</p>';
+    else h += '<p id="advanced-state">🔒 მოწინავე ჩეკლისტი ჩაკეტილია — დარჩა <b>' + (p.required - p.counted) + '</b> ჩათვლილი გარიგება.</p>';
+    h += '<p class="small muted">მოგების პროცენტი (მაგ. 70%) გახსნის პირობა არ არის.</p></section>';
+
+    var notCounted = p.evals.filter(function (x) { return !x.counted; });
+    h += '<section class="card"><h2>რა აკლია ჩანაწერებს</h2>';
+    if (!notCounted.length) h += '<p class="muted">ყველა ჩანაწერი ჩათვლილია ან ჩანაწერები ჯერ არ არის.</p>';
+    else {
+      h += '<ul class="small" id="missing-list">';
+      notCounted.forEach(function (ev) {
+        var e = data.entries.find(function (x) { return x.id === ev.id; });
+        h += '<li><a href="#entry/' + encodeURIComponent(e.id) + '">' + esc(e.journal.instrument || '—') + ' ' + esc(e.journal.direction) + ' · ' + esc(e.journal.date) + '</a>: ' + esc(ev.reasons.join(' · ')) + '</li>';
+      });
+      h += '</ul>';
+    }
+    h += '</section>';
+
+    h += trainingBox();
+
+    h += '<section class="card"><h2>პარამეტრები</h2>' +
+      '<label class="field" for="cfg-required">მოწინავე ჩეკლისტის გასახსნელად საჭირო დემო გარიგებები</label>' +
+      '<div class="row"><input id="cfg-required" type="number" min="1" max="1000" value="' + p.required + '"><button type="button" class="btn-secondary" data-action="save-config" style="flex:0 0 120px">შენახვა</button></div>' +
+      '<p class="hint">ნაგულისხმევი: ' + C.DEFAULT_CONFIG.requiredDemoTrades + '. ინახება ცალკე კონფიგურაციაში.</p>' +
+      '<h2 style="margin-top:16px">სარეზერვო ასლი</h2><div class="row">' +
+      '<button type="button" class="btn-secondary" data-action="export">ექსპორტი (JSON)</button>' +
+      '<label class="btn-secondary" style="display:flex;align-items:center;justify-content:center;border:1px solid #b9c8c8;border-radius:12px;min-height:48px;cursor:pointer">იმპორტი<input type="file" accept="application/json,.json" id="import-file" hidden></label></div>' +
+      '<p class="hint">მონაცემები მხოლოდ ამ ბრაუზერში ინახება. იმპორტი არსებულ ჩანაწერებს არ შლის და დუბლიკატებს გამოტოვებს.</p></section>';
+    return h;
+  }
+
+  // ------------------------------------------------------------------- events
+  viewEl.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-action]');
+    if (!b || b.disabled) return;
+    var act = b.getAttribute('data-action');
+    var r = route();
+    try {
+      switch (act) {
+        case 'mode':
+          if (b.getAttribute('data-value') === 'advanced' && !prog().unlocked) { toast('მოწინავე ჩეკლისტი ჯერ ჩაკეტილია.'); return; }
+          applySetup('mode', b.getAttribute('data-value')); break;
+        case 'setup': applySetup(b.getAttribute('data-field'), b.getAttribute('data-value')); break;
+        case 'sub': {
+          var path = b.getAttribute('data-path'); var val = b.getAttribute('data-value');
+          if (editAnswers(function (a) {
+            var parts = path.split('.'); var cur = a;
+            parts.forEach(function (p) { cur = cur && cur[p]; });
+            setPath(a, path, cur === val ? '' : val);
+            if (path === 'tf.market' && val !== 'trend') setPath(a, 'tf.phase', '');
+          })) rerender();
+          break;
+        }
+        case 'complete': {
+          var run = getRun();
+          data.draft = C.completeRun(run, defFor(run.mode), { advancedUnlocked: prog().unlocked });
+          persist(); rerender(); break;
+        }
+        case 'uncomplete':
+          data.draft.completedAt = null; data.draft.completedSig = null; persist(); rerender(); break;
+        case 'enter':
+        case 'skip': {
+          if (busy) return;
+          busy = true;
+          document.querySelectorAll('[data-action=enter],[data-action=skip]').forEach(function (x) { x.disabled = true; });
+          try {
+            var run2 = getRun();
+            var res = C.recordFromRun(data, run2, defFor(run2.mode), act === 'enter' ? 'entered' : 'skipped', { advancedUnlocked: prog().unlocked });
+            data = res.data;
+            if (!data.draft) data.draft = C.newRun(run2.mode, { account: run2.setup.account, session: run2.setup.session });
+            persist();
+            toast(act === 'enter' ? 'შესვლა ჩაიწერა ჟურნალში. ორდერი არ გაგზავნილა.' : 'გამოტოვება ჩაიწერა ჟურნალში.');
+            go('#entry/' + encodeURIComponent(res.entry.id));
+          } finally { busy = false; }
+          break;
+        }
+        case 'jdir': saveJournal(r.id, { direction: b.getAttribute('data-value') }); rerender(); break;
+        case 'eacc': data = C.updateEntry(data, r.id, { account: b.getAttribute('data-value') }).data; persist(); rerender(); break;
+        case 'tp-add': {
+          var e = data.entries.find(function (x) { return x.id === r.id; });
+          saveJournal(r.id, { tps: (e.journal.tps || []).concat(['']) }); rerender(); break;
+        }
+        case 'tp-remove': {
+          var e2 = data.entries.find(function (x) { return x.id === r.id; });
+          var tps = (e2.journal.tps || []).slice(); tps.splice(+b.getAttribute('data-index'), 1);
+          if (!tps.length) tps = [''];
+          saveJournal(r.id, { tps: tps }); rerender(); break;
+        }
+        case 'close':
+          data = C.closeEntry(data, r.id).data; persist();
+          toast('გარიგება დაიხურა.'); rerender(); break;
+        case 'reopen': data = C.reopenEntry(data, r.id).data; persist(); rerender(); break;
+        case 'save-config': {
+          var n = document.getElementById('cfg-required').value;
+          C.saveConfig(S, { requiredDemoTrades: n }); config = C.loadConfig(S);
+          toast('ზღვარი შენახულია: ' + config.requiredDemoTrades); rerender(); break;
+        }
+        case 'export': {
+          var blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), config: config, entries: data.entries }, null, 2)], { type: 'application/json' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = 'sniper-discipline-' + new Date().toISOString().slice(0, 10) + '.json';
+          document.body.appendChild(a); a.click(); a.remove();
+          break;
+        }
+      }
+    } catch (err) {
+      toast(err.message || String(err));
+      rerender();
+    }
+  });
+
+  function saveJournal(id, patch) {
+    data = C.updateEntry(data, id, { journal: patch }).data;
+    persist();
+  }
+
+  viewEl.addEventListener('change', function (ev) {
+    var t = ev.target;
+    var r = route();
+    if (t.matches('[data-answer]')) {
+      var id = t.getAttribute('data-answer'); var v = t.checked;
+      if (editAnswers(function (a) { a[id] = v; })) rerender();
+    } else if (t.matches('[data-sub]')) {
+      var p = t.getAttribute('data-sub'); var v2 = t.checked;
+      if (editAnswers(function (a) { setPath(a, p, v2); })) rerender();
+    } else if (t.matches('[data-setup-select]')) {
+      applySetup(t.getAttribute('data-setup-select'), t.value);
+    } else if (t.matches('[data-setup-text]')) {
+      applySetup('instrument', t.value.trim().toUpperCase());
+    } else if (t.matches('[data-flag]')) {
+      var patch = {}; patch[t.getAttribute('data-flag')] = t.checked;
+      data = C.updateEntry(data, r.id, patch).data; persist(); refreshCountStatus(r.id);
+    } else if (t.matches('select[data-j], input[type=date][data-j]')) {
+      var pj = {}; pj[t.getAttribute('data-j')] = t.value; saveJournal(r.id, pj); refreshCountStatus(r.id);
+    } else if (t.id === 'import-file' && t.files && t.files[0]) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var res = C.mergeImport(data, JSON.parse(reader.result));
+          data = res.data; persist(); toast('დაემატა ' + res.added + ' ჩანაწერი.'); rerender();
+        } catch (e) { toast('იმპორტი ვერ მოხერხდა: ' + e.message); }
+      };
+      reader.readAsText(t.files[0]);
+    }
+  });
+
+  viewEl.addEventListener('input', function (ev) {
+    var t = ev.target;
+    var r = route();
+    if (t.matches('[data-note]')) {
+      var path = t.getAttribute('data-note'); var val = t.value;
+      var run = getRun();
+      if (run.completedAt) return;
+      setPath(run.answers, path, val); persist();
+    } else if (t.matches('[data-setup-text]')) {
+      // Typing the first instrument: update silently if nothing would be invalidated.
+      var run2 = getRun();
+      if (!Object.keys(run2.answers).length && !run2.completedAt) {
+        run2.setup.instrument = t.value.trim().toUpperCase(); persist(); refreshStatus();
+      }
+    } else if (t.matches('[data-j]') && !t.matches('select')) {
+      var pj = {}; pj[t.getAttribute('data-j')] = t.value; saveJournal(r.id, pj); refreshCountStatus(r.id);
+    } else if (t.matches('[data-tp]')) {
+      var e = data.entries.find(function (x) { return x.id === r.id; });
+      var tps = (e.journal.tps || ['']).slice(); tps[+t.getAttribute('data-tp')] = t.value;
+      saveJournal(r.id, { tps: tps }); refreshCountStatus(r.id);
+    }
+  });
+
+  window.addEventListener('hashchange', render);
+  window.addEventListener('storage', function () { data = C.loadData(S); config = C.loadConfig(S); rerender(); });
+  // Test hook (read-only helpers).
+  window.SDApp = { reload: function () { data = C.loadData(S); config = C.loadConfig(S); render(); }, render: render };
+  render();
+})();
+
+</script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  </script>
+</body>
+</html>

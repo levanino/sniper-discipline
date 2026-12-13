@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ab9e90">
+  <title>Sniper Discipline</title>
+  <meta name="claude:search" content="A Georgian-language, mobile-first pre-trade discipline checklist with a demo-trade progress counter and a trading journal. The trader ticks each rule before entering, records entries or skips, then fills in stop, take-profit, result and emotion. Warm taupe banner, off-white background and black buttons. Also known as a trading checklist or trade journal.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sniper">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Sniper Discipline</div>
+    <div class="tag">დისციპლინა ყოველ გარიგებაზე. ორდერებს არ აგზავნის · ბროკერთან არ არის დაკავშირებული.</div>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <nav class="tabs" aria-label="მთავარი ნავიგაცია">
+    <a href="#checklist" data-tab="checklist"><span aria-hidden="true">✓</span>ჩეკლისტი</a>
+    <a href="#journal" data-tab="journal"><span aria-hidden="true">≡</span>ჟურნალი</a>
+    <a href="#progress" data-tab="progress"><span aria-hidden="true">↗</span>პროგრესი</a>
+  </nav>
+
+  <div id="toast" role="status" aria-live="assertive"></div>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  </script>
+</body>
+</html>
