@@ -760,7 +760,7 @@ details summary { cursor: pointer; font-weight: 700; padding: 6px 0; min-height:
     h += '<label class="field">ანგარიში</label><div class="seg" role="group" aria-label="ანგარიში">' +
       '<button type="button" data-action="setup" data-field="account" data-value="demo" aria-pressed="' + (s.account === 'demo') + '">დემო</button>' +
       '<button type="button" data-action="setup" data-field="account" data-value="real" aria-pressed="' + (s.account === 'real') + '">რეალური</button></div>';
-    if (s.account === 'real') h += '<p class="warnbox">რეალური ანგარიში: აპი ვაჭრობის ნებართვას არ იძლევა და პროგრესში ეს გარიგება არ ჩაითვლება.</p>';
+    if (s.account === 'real') h += '<p class="warnbox" id="real-note">რეალური ანგარიში: ჩეკლისტი და ჟურნალი ჩვეულებრივ მუშაობს, მაგრამ ეს გარიგება 30 დემო გარიგების პროგრესში არ ჩაითვლება.</p>';
     h += '<label class="field" for="instrument">ინსტრუმენტი / წყვილი</label>' +
       '<div class="seg quick" role="group" aria-label="სწრაფი არჩევა">' + QUICK_INSTRUMENTS.map(function (q) {
         return '<button type="button" data-action="setup" data-field="instrument" data-value="' + q[0] + '" aria-pressed="' + (s.instrument === q[0]) + '">' + esc(q[1]) + '</button>';
