@@ -234,6 +234,31 @@ async function step(name, fn) {
     assert.deepEqual(errors, []);
   });
 
+  await step('access code: wrong code rejected; right code (ACCESS_CODE env) unlocks with 0 trades; can be removed', async () => {
+    await page.evaluate(() => { localStorage.removeItem('sniperDiscipline.data'); window.SDApp.reload(); });
+    await page.goto(URL + '#progress');
+    assert.match(await $text('#advanced-state'), /ჩაკეტილია/);
+    await page.type('#access-code', 'wrong-code-1');
+    await click('[data-action=code-apply]');
+    await new Promise(r => setTimeout(r, 1500));
+    assert.equal(await exists('#code-state'), false);
+    if (process.env.ACCESS_CODE) {
+      await page.$eval('#access-code', el => { el.value = ''; });
+      await page.type('#access-code', process.env.ACCESS_CODE);
+      await click('[data-action=code-apply]');
+      await page.waitForSelector('#code-state', { timeout: 10000 });
+      assert.match(await $text('#advanced-state'), /გახსნილია/);
+      assert.match(await $text('#progress-count'), /^0 \/ 30$/);
+      await page.screenshot({ path: SHOTS + '/14-code.png', fullPage: true });
+      await page.reload(); await page.waitForSelector('#code-state');
+      await page.goto(URL + '#checklist');
+      assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.disabled), false);
+      await page.goto(URL + '#progress');
+      await click('[data-action=code-remove]');
+      assert.match(await $text('#advanced-state'), /ჩაკეტილია/);
+    }
+  });
+
   await browser.close();
   const failed = results.filter(r => r[0] === 'FAIL');
   console.log(`\n${results.length - failed.length}/${results.length} passed`);

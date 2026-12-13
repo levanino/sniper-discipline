@@ -15,6 +15,7 @@
   var data = C.loadData(S);
   var config = C.loadConfig(S);
   var busy = false;
+  var codeTries = { n: 0, until: 0 };
   var viewEl = document.getElementById('view');
 
   var QUICK_INSTRUMENTS = [['XAUUSD', 'ოქრო · XAUUSD'], ['EURUSD', 'EURUSD'], ['NAS100', 'NAS100'], ['GBPJPY', 'GBPJPY']];
@@ -96,7 +97,7 @@
       '<button type="button" data-action="mode" data-value="beginner" aria-pressed="' + (run.mode === 'beginner') + '">დამწყები</button>' +
       '<button type="button" data-action="mode" data-value="advanced" aria-pressed="' + (run.mode === 'advanced') + '"' + (p.unlocked ? '' : ' disabled') + '>' +
       (p.unlocked ? 'მოწინავე' : '🔒 მოწინავე (' + p.counted + ' / ' + p.required + ')') + '</button></div>';
-    if (!p.unlocked) h += '<p class="hint">მოწინავე ჩეკლისტი გაიხსნება ' + p.required + ' ჩათვლილი დემო გარიგების შემდეგ. <a href="#progress">რა აკლია?</a></p>';
+    if (!p.unlocked) h += '<p class="hint">მოწინავე ჩეკლისტი გაიხსნება ' + p.required + ' ჩათვლილი დემო გარიგების შემდეგ ან წვდომის კოდით. <a href="#progress">რა აკლია?</a></p>';
     else h += '<p class="hint">მოწინავე ჩეკლისტის გახსნა არ ნიშნავს რეალურ ანგარიშზე ვაჭრობის ნებართვას. ის დემოზეც გამოიყენება.</p>';
     h += '</section>';
 
@@ -436,6 +437,18 @@
     h += '<p class="small muted">მოგების პროცენტი (მაგ. 70%) გახსნის პირობა არ არის.</p></section>';
 
     var notCounted = p.evals.filter(function (x) { return !x.counted; });
+    h += '<section class="card" id="code-card"><h2>მოწინავე ჩეკლისტი კოდით</h2>';
+    if (p.unlockedByCode) {
+      h += '<p class="passed" id="code-state">🔓 გახსნილია წვდომის კოდით</p>' +
+        '<button type="button" class="btn-secondary" data-action="code-remove">კოდის მოხსნა ამ მოწყობილობიდან</button>';
+    } else {
+      h += '<p class="small muted">თუ წვდომის კოდი მოგცეს, მოწინავე ჩეკლისტი 30 გარიგების გარეშეც გაიხსნება. დემო პროგრესი ცალკე გრძელდება.</p>' +
+        '<label class="field" for="access-code">წვდომის კოდი</label>' +
+        '<div class="row"><input id="access-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="წვდომის კოდი">' +
+        '<button type="button" class="btn-primary" data-action="code-apply" style="flex:0 0 120px">გახსნა</button></div>';
+    }
+    h += '<p class="hint">კოდით გახსნა არ ნიშნავს რეალურ ანგარიშზე ვაჭრობის ნებართვას.</p></section>';
+
     h += '<section class="card"><h2>რა აკლია ჩანაწერებს</h2>';
     if (!notCounted.length) h += '<p class="muted">ყველა ჩანაწერი ჩათვლილია ან ჩანაწერები ჯერ არ არის.</p>';
     else {
@@ -527,9 +540,30 @@
         case 'reopen': data = C.reopenEntry(data, r.id).data; persist(); rerender(); break;
         case 'save-config': {
           var n = document.getElementById('cfg-required').value;
-          C.saveConfig(S, { requiredDemoTrades: n }); config = C.loadConfig(S);
+          C.saveConfig(S, { requiredDemoTrades: n, accessCodeId: config.accessCodeId, accessCodeAt: config.accessCodeAt }); config = C.loadConfig(S);
           toast('ზღვარი შენახულია: ' + config.requiredDemoTrades); rerender(); break;
         }
+        case 'code-apply': {
+          var now = Date.now();
+          if (codeTries.until > now) { toast('ძალიან ბევრი მცდელობა. სცადე ' + Math.ceil((codeTries.until - now) / 1000) + ' წამში.'); break; }
+          var input = document.getElementById('access-code');
+          b.disabled = true;
+          C.verifyAccessCode(input.value).then(function (id) {
+            if (!id) {
+              codeTries.n++;
+              if (codeTries.n >= 5) { codeTries.n = 0; codeTries.until = Date.now() + 30000; }
+              toast('კოდი არასწორია.'); b.disabled = false; return;
+            }
+            config.accessCodeId = id; config.accessCodeAt = new Date().toISOString();
+            C.saveConfig(S, config); config = C.loadConfig(S);
+            toast('მოწინავე ჩეკლისტი გაიხსნა კოდით.'); rerender();
+          }).catch(function (e) { toast(e.message); b.disabled = false; });
+          break;
+        }
+        case 'code-remove':
+          delete config.accessCodeId; delete config.accessCodeAt;
+          C.saveConfig(S, config); config = C.loadConfig(S);
+          toast('კოდი მოიხსნა.'); rerender(); break;
         case 'copy-backup': {
           var txt = JSON.stringify({ exportedAt: new Date().toISOString(), config: config, entries: data.entries });
           var done = function () { toast('ასლი დაკოპირდა (' + data.entries.length + ' ჩანაწერი). ჩასვი Notes-ში შესანახად.'); };

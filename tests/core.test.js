@@ -198,3 +198,19 @@ test('import merges without duplicating', () => {
   assert.equal(m.added, 0);
   assert.equal(m.data.entries.length, 2);
 });
+
+test('access code: hash check, unlock without 30 trades, revoked id does not unlock', async () => {
+  const crypto = require('crypto');
+  const salt = '00112233445566778899aabbccddeeff';
+  const hash = crypto.pbkdf2Sync('TESTCODE123', Buffer.from(salt, 'hex'), 1000, 32, 'sha256').toString('hex');
+  const list = [{ id: 't1', salt, hash, iter: 1000 }];
+  assert.equal(await C.verifyAccessCode(' testcode-123 ', list), 't1', 'case/space/dash-insensitive');
+  assert.equal(await C.verifyAccessCode('wrongcode', list), null);
+  const liveId = C.ACCESS_CODES[0].id;
+  const p = C.progress(C.emptyData(), { requiredDemoTrades: 30, accessCodeId: liveId });
+  assert.equal(p.unlocked, true); assert.equal(p.unlockedByCode, true); assert.equal(p.counted, 0);
+  assert.equal(C.progress(C.emptyData(), { requiredDemoTrades: 30, accessCodeId: 'revoked' }).unlocked, false);
+  const mem = {}; const st = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+  C.saveConfig(st, { requiredDemoTrades: 30, accessCodeId: liveId });
+  assert.equal(C.loadConfig(st).accessCodeId, liveId, 'unlock survives reload');
+});

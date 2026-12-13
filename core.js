@@ -15,6 +15,13 @@
   var SCHEMA_VERSION = 1;
   var DEFAULT_CONFIG = { requiredDemoTrades: 30 };
 
+  // Access codes that unlock the advanced checklist without the demo threshold.
+  // Only salted PBKDF2-SHA256 hashes are stored here — never the codes.
+  // To revoke a code, delete its line; devices unlocked with it lock again.
+  var ACCESS_CODES = [
+    { id: 'c3', salt: '4760c3a297879403ae625899cdfbd3ab', hash: 'db27a3637c1f7ce91a798b0df9a99bf0db76304c4728c051e26f470a0fcb2647', iter: 150000 }
+  ];
+
   var SESSIONS = ['აზია', 'ლონდონი', 'ნიუ-იორკი', 'ლონდონი + ნიუ-იორკი', 'სხვა'];
 
   // ---------------------------------------------------------------------
@@ -116,6 +123,7 @@
         var p = JSON.parse(raw);
         var n = parseInt(p && p.requiredDemoTrades, 10);
         if (n >= 1 && n <= 1000) c.requiredDemoTrades = n;
+        if (p && typeof p.accessCodeId === 'string') { c.accessCodeId = p.accessCodeId; c.accessCodeAt = p.accessCodeAt || null; }
       }
     } catch (e) { /* keep default */ }
     return c;
@@ -123,7 +131,9 @@
   function saveConfig(storage, cfg) {
     var n = parseInt(cfg.requiredDemoTrades, 10);
     if (!(n >= 1 && n <= 1000)) throw new Error('ზღვარი უნდა იყოს 1-დან 1000-მდე');
-    storage.setItem(CONFIG_KEY, JSON.stringify({ requiredDemoTrades: n }));
+    var out = { requiredDemoTrades: n };
+    if (cfg.accessCodeId) { out.accessCodeId = cfg.accessCodeId; out.accessCodeAt = cfg.accessCodeAt || null; }
+    storage.setItem(CONFIG_KEY, JSON.stringify(out));
   }
 
   // ---------------------------------------------------------------------
@@ -404,11 +414,37 @@
     });
   }
 
+  function codeUnlockValid(config) {
+    return !!(config && config.accessCodeId && ACCESS_CODES.some(function (c) { return c.id === config.accessCodeId; }));
+  }
+
   function progress(data, config) {
     var evals = evaluateEntries(data);
     var counted = evals.filter(function (x) { return x.counted; }).length;
     var required = (config && config.requiredDemoTrades) || DEFAULT_CONFIG.requiredDemoTrades;
-    return { counted: counted, required: required, unlocked: counted >= required, evals: evals };
+    var byTrades = counted >= required;
+    var byCode = codeUnlockValid(config);
+    return { counted: counted, required: required, unlocked: byTrades || byCode, unlockedByTrades: byTrades, unlockedByCode: byCode, evals: evals };
+  }
+
+  function normalizeCode(code) { return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function hexToBytes(h) { var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
+  function bytesToHex(b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+
+  // Resolves to the matching code id, or null. Needs WebCrypto (https or localhost).
+  function verifyAccessCode(code, codes) {
+    var list = codes || ACCESS_CODES;
+    var subtle = (typeof crypto !== 'undefined' && crypto.subtle) || null;
+    if (!subtle) return Promise.reject(new Error('კოდის შემოწმება ამ მისამართზე შეუძლებელია (საჭიროა https)'));
+    var norm = normalizeCode(code);
+    if (norm.length < 6) return Promise.resolve(null);
+    var enc = new TextEncoder().encode(norm);
+    return subtle.importKey('raw', enc, 'PBKDF2', false, ['deriveBits']).then(function (key) {
+      return Promise.all(list.map(function (c) {
+        return subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: hexToBytes(c.salt), iterations: c.iter }, key, 256)
+          .then(function (bits) { return bytesToHex(bits) === c.hash ? c.id : null; });
+      }));
+    }).then(function (ids) { return ids.filter(Boolean)[0] || null; });
   }
 
   function mergeImport(data, incoming) {
@@ -433,6 +469,7 @@
     isRunCompleted: isRunCompleted, countConfirmations: countConfirmations, runSignature: runSignature,
     recordFromRun: recordFromRun, updateEntry: updateEntry, closeEntry: closeEntry, reopenEntry: reopenEntry,
     journalMissing: journalMissing, parseResult: parseResult, evaluateEntries: evaluateEntries,
-    progress: progress, mergeImport: mergeImport
+    progress: progress, mergeImport: mergeImport,
+    ACCESS_CODES: ACCESS_CODES, verifyAccessCode: verifyAccessCode, normalizeCode: normalizeCode
   };
 });
