@@ -9,7 +9,7 @@ const FULL_JOURNAL = { stop: '1.0800', tps: ['1.0900'], entryReason: 'ზონ�
 
 function beginnerRun(setup) {
   let r = C.newRun('beginner', Object.assign({ account: 'demo', instrument: 'EURUSD', session: 'ლონდონი', direction: 'BUY' }, setup));
-  B.items.forEach(it => { r.answers[it.id] = true; });
+  B.items.forEach(it => { r.answers[it.id] = it.kind==='risk' ? {balance:'1000',percent:'1',lot:'0.05'} : true; });
   return r;
 }
 function completedTrade(data, i, opts = {}) {
@@ -23,7 +23,7 @@ function completedTrade(data, i, opts = {}) {
 function seed(n) { let d = C.emptyData(); for (let i = 0; i < n; i++) d = completedTrade(d, i).data; return d; }
 function advRun(nConf) {
   let r = C.newRun('advanced', { account: 'demo', instrument: 'XAUUSD', session: 'ნიუ-იორკი', direction: 'SELL' });
-  r.answers = { news: true, candle_mark: true, risk: true,
+  r.answers = { news: true, candle_mark: true, risk: {balance:'1000',percent:'1',lot:'0.05'},
     tf: { walked: true, market: 'trend', phase: 'impulse', screener: true },
     sniperlator: { osc: true, trendBar: true }, conf: {} };
   const opts = [['level', {}], ['pivot', {}], ['bands', {}], ['candle', { color: 'red' }], ['scorecard', { color: 'red', score: '7' }], ['ema_color', { color: 'red' }], ['ema_sr', {}]];
@@ -41,10 +41,10 @@ test('every checklist item starts unchecked', () => {
 
 test('one unchecked beginner item blocks completion and entry, and names what is missing', () => {
   const r = beginnerRun();
-  r.answers.exit_plan = false;
+  r.answers.outside = false;
   const v = C.validateRun(r, B);
   assert.equal(v.ok, false);
-  assert.deepEqual(v.missing, ['გასვლის გეგმა']);
+  assert.deepEqual(v.missing, ['სანთლის დახურვა']);
   assert.throws(() => C.completeRun(r, B, {}));
   assert.throws(() => C.recordFromRun(C.emptyData(), r, B, 'entered', {}));
 });
@@ -56,9 +56,9 @@ test('entry is re-validated at save time even if run was tampered after completi
   assert.throws(() => C.recordFromRun(C.emptyData(), tampered, B, 'entered', {}), /ჩეკლისტი/);
 });
 
-test('changing instrument, direction or mode cancels old confirmations; session only cancels completion', () => {
+test('changing instrument, direction or mode cancels old confirmations; session resets answers', () => {
   const done = C.completeRun(beginnerRun(), B, {});
-  for (const [f, v] of [['instrument', 'GBPUSD'], ['direction', 'SELL'], ['mode', 'advanced']]) {
+  for (const [f, v] of [['instrument', 'GBPUSD'], ['direction', 'SELL'], ['mode', 'advanced'], ['session','აზია']]) {
     const res = C.changeSetup(done, f, v);
     assert.equal(res.run.completedAt, null, f);
     assert.deepEqual(res.run.answers, {}, f);
@@ -133,7 +133,9 @@ test('skipped, open, incomplete, test, duplicate and real-account entries do not
   d = C.closeEntry(inc.data, inc.entry.id).data;                                // closed, journal incomplete
   let t = completedTrade(d, 2); d = C.updateEntry(t.data, t.id, { isTest: true }).data;          // test
   t = completedTrade(d, 3); d = C.updateEntry(t.data, t.id, { markedDuplicate: true }).data;     // duplicate
-  t = completedTrade(d, 4); d = C.updateEntry(t.data, t.id, { account: 'real' }).data;           // real account
+  const ctx = {advancedUnlocked:true};
+  const real = C.recordFromRun(d,C.completeRun(advRun(5),A,ctx),A,'entered',ctx);
+  d = C.closeEntry(C.updateEntry(real.data,real.entry.id,{journal:FULL_JOURNAL}).data,real.entry.id).data;           // real account
   // duplicate by runId (e.g. imported copy with new id)
   t = completedTrade(d, 5); d = t.data;
   const copy = C.clone(d.entries.find(e => e.id === t.id)); copy.id = 'trade_copy'; d.entries.push(copy);
@@ -171,24 +173,24 @@ test('a new checklist version does not change an old journal snapshot', () => {
   const oldText = B.items[0].text;
   const saved = JSON.parse(JSON.stringify(r.data));
   // simulate an app update
-  B.version = 'beginner-v2'; B.items[0].text = 'ახალი ტექსტი';
+  B.version = 'beginner-v3'; B.items[0].text = 'ახალი ტექსტი';
   try {
     const e = saved.entries[0];
-    assert.equal(e.snapshot.version, 'beginner-v1');
+    assert.equal(e.snapshot.version, 'beginner-v2');
     assert.equal(e.snapshot.items[0].text, oldText);
     const d2 = C.updateEntry(saved, e.id, { journal: FULL_JOURNAL }).data;
     assert.deepEqual(d2.entries[0].snapshot, e.snapshot, 'editing the journal never touches the snapshot');
-  } finally { B.version = 'beginner-v1'; B.items[0].text = oldText; }
+  } finally { B.version = 'beginner-v2'; B.items[0].text = oldText; }
 });
 
-test('data and config survive a reload through storage; threshold is configurable', () => {
+test('data and config survive a reload through storage; threshold stays fixed', () => {
   const mem = {}; const storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
   const d = seed(3);
   C.saveData(storage, d);
   C.saveConfig(storage, { requiredDemoTrades: 3 });
   const d2 = C.loadData(storage); const cfg = C.loadConfig(storage);
   assert.equal(d2.entries.length, 3);
-  assert.equal(C.progress(d2, cfg).unlocked, true);
+  assert.equal(C.progress(d2, cfg).unlocked, false);
   assert.equal(C.loadConfig({ getItem: () => null }).requiredDemoTrades, 30);
 });
 
@@ -204,7 +206,7 @@ test('access code: hash check, unlock without 30 trades, revoked id does not unl
   const salt = '00112233445566778899aabbccddeeff';
   const hash = crypto.pbkdf2Sync('TESTCODE123', Buffer.from(salt, 'hex'), 1000, 32, 'sha256').toString('hex');
   const list = [{ id: 't1', salt, hash, iter: 1000 }];
-  assert.equal(await C.verifyAccessCode(' testcode-123 ', list), 't1', 'case/space/dash-insensitive');
+  assert.equal(await C.verifyAccessCode(' TESTCODE123 ', list), 't1', 'trim outer whitespace');
   assert.equal(await C.verifyAccessCode('wrongcode', list), null);
   const liveId = C.ACCESS_CODES[0].id;
   const p = C.progress(C.emptyData(), { requiredDemoTrades: 30, accessCodeId: liveId });
@@ -213,4 +215,35 @@ test('access code: hash check, unlock without 30 trades, revoked id does not unl
   const mem = {}; const st = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
   C.saveConfig(st, { requiredDemoTrades: 30, accessCodeId: liveId });
   assert.equal(C.loadConfig(st).accessCodeId, liveId, 'unlock survives reload');
+});
+test('manual lot, decimal comma and risk budget',()=>{
+ const r=beginnerRun();
+ assert.equal(C.validateRun(r,B).done,6);
+ assert.equal(C.riskAmount(r.answers.risk),'10.00');
+ for(const v of ['','0','-1','0.0','foo','Infinity','1e2']){
+  r.answers.risk.lot=v;
+  assert.throws(()=>C.completeRun(r,B,{}));
+ }
+ r.answers.risk.lot='0,02';
+ assert.equal(C.validateRun(r,B).ok,true);
+ r.answers.risk.percent='101';
+ assert.equal(C.validateRun(r,B).ok,false);
+});
+test('mode selects the account and clears answers in both directions',()=>{
+ const r = beginnerRun({account:'real'});
+ assert.equal(r.setup.account,'demo');
+ assert.equal(C.changeSetup(r,'account','real').run.setup.account,'demo');
+ const a=C.changeSetup(r,'mode','advanced').run;
+ assert.equal(a.setup.account,'real');
+ assert.deepEqual(a.answers,{});
+ const b=C.changeSetup(advRun(5),'mode','beginner').run;
+ assert.equal(b.setup.account,'demo');
+ assert.deepEqual(b.answers,{});
+});
+test('account cannot be relabelled on a journal entry or mismatched on completion',()=>{
+ const a=advRun(5), ctx={advancedUnlocked:true};
+ const rec=C.recordFromRun(C.emptyData(),C.completeRun(a,A,ctx),A,'entered',ctx);
+ assert.equal(C.updateEntry(rec.data,rec.entry.id,{account:'demo'}).entry.account,'real');
+ a.setup.account='demo';
+ assert.throws(()=>C.completeRun(a,A,ctx));
 });

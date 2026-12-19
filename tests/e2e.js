@@ -31,7 +31,10 @@ async function step(name, fn) {
     await click(`[data-action=setup][data-field=direction][data-value=${dir}]`);
   }
   const checkItem = id => click(`[data-answer=${id}]`);
-  const BEG = ['news', 'scorecard', 'zone', 'inv_exit', 'exit_plan'];
+  const BEG = ['news', 'scorecard', 'outside', 'zone', 'inv_exit'];
+  async function fillRisk() {
+    for(const [k,v] of Object.entries({balance:'1000',percent:'1',lot:'0.05'})) await page.type('[data-risk='+k+']',v);
+  }
   async function fullJournal() {
     for (const [sel, v] of [['#j-stop', '1.0800'], ['[data-tp="0"]', '1.0900'], ['#j-entry', 'ზონაში დაბრუნება'], ['#j-exit', 'EXIT 1'], ['#j-result', '+25'], ['#j-emotion', 'მშვიდი']]) {
       await page.$eval(sel, (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
@@ -49,9 +52,9 @@ async function step(name, fn) {
 
   await step('one unchecked item blocks completion (button disabled AND forced click rejected)', async () => {
     await setup('eurusd', 'BUY');
-    for (const id of BEG.slice(0, 4)) await checkItem(id);
-    assert.equal(await $text('#items-progress'), '4 / 5');
-    assert.match(await $text('#missing'), /გასვლის გეგმა/);
+    for (const id of BEG) await checkItem(id);
+    assert.equal(await $text('#items-progress'), '5 / 6');
+    assert.match(await $text('#missing'), /დეპოზიტი/);
     assert.equal(await page.$eval('#btn-complete', b => b.disabled), true);
     await page.$eval('#btn-complete', b => { b.disabled = false; b.click(); });
     assert.equal(await exists('#passed'), false);
@@ -59,7 +62,7 @@ async function step(name, fn) {
   });
 
   await step('all items -> "ჩეკლისტი გავლილია" with entered/skip buttons', async () => {
-    await checkItem('exit_plan');
+    await fillRisk();
     assert.equal(await page.$eval('#btn-complete', b => b.disabled), false);
     await click('#btn-complete');
     assert.match(await $text('#passed'), /ჩეკლისტი გავლილია/);
@@ -75,7 +78,7 @@ async function step(name, fn) {
   });
 
   await step('double tap on "გარიგებაში შევედი" creates one entry', async () => {
-    for (const id of BEG) await checkItem(id);
+    for (const id of BEG) await checkItem(id); await fillRisk();
     await click('#btn-complete');
     const box = await (await page.$('#btn-enter')).boundingBox();
     await page.evaluate(() => { const b = document.getElementById('btn-enter'); b.click(); b.click(); });
@@ -121,7 +124,7 @@ async function step(name, fn) {
       let d = C.loadData(localStorage);
       for (let i = 0; i < 28; i++) {
         const r = C.newRun('beginner', { account: 'demo', instrument: 'EURUSD', session: 'აზია', direction: 'BUY' });
-        B.items.forEach(it => { r.answers[it.id] = true; });
+        B.items.forEach(it => { r.answers[it.id] = it.kind==='risk' ? {balance:'1000',percent:'1',lot:'0.05'} : true; });
         const res = C.recordFromRun(d, C.completeRun(r, B, {}), B, 'entered', {});
         d = C.updateEntry(res.data, res.entry.id, { journal: { stop: '1', tps: ['2'], entryReason: 'x', exitReason: 'INV', result: '-5', emotion: 'მშვიდი' } }).data;
         d = C.closeEntry(d, res.entry.id).data;
@@ -132,9 +135,9 @@ async function step(name, fn) {
     assert.match(await $text('#progress-count'), /^29 \/ 30$/);
     assert.match(await $text('#advanced-state'), /ჩაკეტილია/);
     await page.goto(URL + '#checklist');
-    assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.disabled), true);
+    assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.dataset.locked === 'true'), true);
     await setup('USDJPY', 'BUY');
-    for (const id of BEG) await checkItem(id);
+    for (const id of BEG) await checkItem(id); await fillRisk();
     await click('#btn-complete'); await page.waitForSelector('#btn-enter'); await click('#btn-enter');
     await page.waitForSelector('#btn-close', { timeout: 5000 }); await click('#btn-close');
     await page.goto(URL + '#progress');
@@ -145,14 +148,14 @@ async function step(name, fn) {
     assert.match(await $text('#advanced-state'), /გახსნილია/);
     await page.screenshot({ path: SHOTS + '/07-unlocked.png', fullPage: true });
     await page.goto(URL + '#checklist');
-    assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.disabled), false);
+    assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.dataset.locked === 'true'), false);
     assert.equal(await page.$eval('[data-action=mode][data-value=beginner]', b => b.disabled), false);
   });
 
   await step('advanced: only 4 distinct confirmations (big+small arrow = 1) blocks; 5 passes', async () => {
     await click('[data-action=mode][data-value=advanced]');
     await setup('XAUUSD', 'SELL');
-    await checkItem('news'); await checkItem('candle_mark'); await checkItem('risk');
+    await checkItem('news'); await checkItem('candle_mark'); await fillRisk();
     await click('[data-sub="tf.walked"]'); await click('[data-action=sub][data-path="tf.market"][data-value=trend]');
     await click('[data-action=sub][data-path="tf.phase"][data-value=pullback]'); await click('[data-sub="tf.screener"]');
     await click('[data-sub="sniperlator.osc"]'); await click('[data-sub="sniperlator.trendBar"]');
@@ -182,10 +185,10 @@ async function step(name, fn) {
   await step('new checklist version does not change old journal entries', async () => {
     const first = (await entries())[0];
     const oldText = first.snapshot.items[0].text;
-    await page.evaluate(() => { const B = window.SDCore.CHECKLISTS.beginner; B.version = 'beginner-v2'; B.items[0].text = 'ახალი ვერსიის ტექსტი'; });
+    await page.evaluate(() => { const B = window.SDCore.CHECKLISTS.beginner; B.version = 'beginner-v3'; B.items[0].text = 'ახალი ვერსიის ტექსტი'; });
     await page.goto(URL + '#entry/' + encodeURIComponent(first.id));
     await click('#snapshot summary');
-    assert.match(await $text('#snapshot summary'), /beginner-v1/);
+    assert.match(await $text('#snapshot summary'), /beginner-v2/);
     assert.equal(await $text('[data-snap-text=news]'), oldText);
     const after = (await entries())[0];
     assert.deepEqual(after.snapshot, first.snapshot);
@@ -252,18 +255,11 @@ async function step(name, fn) {
       await page.screenshot({ path: SHOTS + '/14-code.png', fullPage: true });
       await page.reload(); await page.waitForSelector('#code-state');
       await page.goto(URL + '#checklist');
-      assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.disabled), false);
+      assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.dataset.locked === 'true'), false);
       await page.goto(URL + '#progress');
       await click('[data-action=code-remove]');
-      // the code can also be entered right on the checklist screen
       await page.goto(URL + '#checklist');
-      assert.equal(await page.$eval('[data-action=mode][data-value=advanced]', b => b.disabled), true);
-      await page.type('#access-code', process.env.ACCESS_CODE);
-      await click('[data-action=code-apply]');
-      await page.waitForFunction(() => !document.querySelector('[data-action=mode][data-value=advanced]').disabled, { timeout: 10000 });
-      await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-      await page.goto(URL + '#progress'); await click('[data-action=code-remove]');
-      assert.match(await $text('#advanced-state'), /ჩაკეტილია/);
+      assert.equal(await exists('#access-code'), false);
       await page.goto(URL + '#checklist'); await page.screenshot({ path: SHOTS + '/15-code-on-checklist.png' });
     }
   });
