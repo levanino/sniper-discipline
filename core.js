@@ -319,13 +319,14 @@
       enteredAt: kind === 'entered' ? at : null,
       closedAt: null,
       journal: {
-        date: at.slice(0, 10),
+        date: new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tbilisi'}).format(new Date(at)),
+        formVersion: 2, followed: '', outcome: '', amount: '',
         session: s.session || '',
         instrument: (s.instrument || '').trim().toUpperCase(),
         direction: s.direction || '',
         stop: '',
         tps: [''],
-        entryReason: '',
+        entryReason: kind === 'entered' ? (run.mode === 'beginner' ? 'Scorecard და ზონაში დაბრუნება' : countConfirmations(def.items.find(function(i){return i.id === 'conf';}),run.answers.conf,s.direction).details.filter(function(d){return d.counted;}).map(function(d){return d.label;}).join(', ')) : '',
         exitReason: '',
         result: '',
         emotion: ''
@@ -338,7 +339,7 @@
     return { data: d, entry: entry, created: true };
   }
 
-  var JOURNAL_FIELDS = ['date', 'session', 'instrument', 'direction', 'stop', 'tps', 'entryReason', 'exitReason', 'result', 'emotion'];
+  var JOURNAL_FIELDS = ['followed', 'outcome', 'amount', 'date', 'session', 'instrument', 'direction', 'stop', 'tps', 'entryReason', 'exitReason', 'result', 'emotion'];
 
   function updateEntry(data, id, patch, ctx) {
     var d = clone(data);
@@ -379,7 +380,27 @@
     if (v === null || v === undefined) return null;
     var s = String(v).trim().replace(',', '.').replace(/\s/g, '');
     if (!/^[+-]?\d+(\.\d+)?$/.test(s)) return null;
-    return parseFloat(s);
+    return Number.isFinite(+s) ? +s : null;
+  }
+
+  function outcomePatch(outcome, amount) {
+    var n = parseResult(amount);
+    return {outcome:outcome, amount:outcome==='BE'?'':amount, result:outcome==='BE'?'0':
+      (['WIN','LOSS'].includes(outcome) && n>0 ? String(outcome==='WIN'?n:-n) : '')};
+  }
+
+  function journalStats(entries, account) {
+    var s={wins:0, losses:0, be:0, net:0, rated:0, followed:0, total:0};
+    var seen=new Set();
+    entries.forEach(function(e){
+      var n=parseResult(e.journal.result), key=e.runId||e.id;
+      if(e.account!==account || e.status!=='closed'||e.isTest||e.markedDuplicate||n===null||seen.has(key)) return;
+      seen.add(key); s.total++; s.net+=n;
+      s[n>0?'wins':n<0?'losses':'be']++;
+      if(['yes','no'].includes(e.journal.followed)) s.rated++;
+      if(e.journal.followed==='yes') s.followed++;
+    });
+    return s;
   }
 
   function journalMissing(j) {
@@ -389,8 +410,14 @@
     if (blank(j.session)) m.push('სესია');
     if (blank(j.instrument)) m.push('ინსტრუმენტი');
     if (j.direction !== 'BUY' && j.direction !== 'SELL') m.push('BUY / SELL');
+    if (j.formVersion === 2) {
+      if (!['yes','no'].includes(j.followed)) m.push('წესების დაცვა');
+      if (!blank(j.stop) && !(parseResult(j.stop) > 0)) m.push('შეასწორე SL');
+      if ((j.tps || []).some(function(v){return !blank(v) && !(parseResult(v)>0);})) m.push('შეასწორე TP');
+    } else {
     if (blank(j.stop)) m.push('სტოპი');
     if (!Array.isArray(j.tps) || !j.tps.some(function (t) { return !blank(t); })) m.push('მინიმუმ ერთი TP');
+    }
     if (blank(j.entryReason)) m.push('შესვლის მიზეზი');
     if (blank(j.exitReason)) m.push('გამოსვლის მიზეზი');
     if (parseResult(j.result) === null) m.push('შედეგი $ (+/− ან 0)');
@@ -481,7 +508,7 @@
     newRun: newRun, changeSetup: changeSetup, validateRun: validateRun, completeRun: completeRun,
     isRunCompleted: isRunCompleted, countConfirmations: countConfirmations, runSignature: runSignature,
     recordFromRun: recordFromRun, updateEntry: updateEntry, closeEntry: closeEntry, reopenEntry: reopenEntry,
-    journalMissing: journalMissing, parseResult: parseResult, evaluateEntries: evaluateEntries,
+    journalStats:journalStats, outcomePatch:outcomePatch, journalMissing: journalMissing, parseResult: parseResult, evaluateEntries: evaluateEntries,
     progress: progress, mergeImport: mergeImport,
     ACCESS_CODES: ACCESS_CODES, verifyAccessCode: verifyAccessCode, normalizeCode: normalizeCode
   };

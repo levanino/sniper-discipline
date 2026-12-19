@@ -20,7 +20,7 @@
 
   var QUICK_INSTRUMENTS = [['XAUUSD', 'ოქრო · XAUUSD'], ['EURUSD', 'EURUSD'], ['NAS100', 'NAS100'], ['GBPJPY', 'GBPJPY']];
   var INSTRUMENTS = ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'NZDUSD', 'EURJPY', 'GBPJPY', 'XAUUSD', 'US30', 'NAS100'];
-  var EMOTIONS = ['მშვიდი', 'თავდაჯერებული', 'მოუთმენელი', 'შიში', 'სიხარბე', 'FOMO', 'დაღლილი', 'გაღიზიანებული'];
+  var EMOTIONS = ['გაბრაზება', 'მშვიდი', 'თავდაჯერებული', 'მოუთმენელი', 'შიში', 'სიხარბე', 'FOMO', 'დაღლილი', 'გაღიზიანებული'];
   var EXIT_REASONS = ['EXIT 1', 'INV', 'საპირისპირო Scorecard', 'Sniperlator-ის დივერგენცია', 'ხელით დავხურე', 'სხვა'];
 
   function esc(s) {
@@ -38,7 +38,7 @@
   function fmtTime(iso) {
     if (!iso) return '—';
     var d = new Date(iso);
-    return d.toLocaleDateString('ka-GE') + ' ' + d.toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString('ka-GE',{timeZone:'Asia/Tbilisi'}) + ' ' + d.toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit', timeZone:'Asia/Tbilisi' });
   }
   function dirBadge(dir) {
     if (dir === 'BUY') return '<span class="badge buy">▲ BUY</span>';
@@ -79,10 +79,12 @@
       if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     var y = window.scrollY;
+    var extra = viewEl.querySelector && viewEl.querySelector('details.j-extra[open]');
     if (r.name === 'journal') viewEl.innerHTML = journalView();
     else if (r.name === 'entry') viewEl.innerHTML = entryView(r.id);
     else if (r.name === 'progress') viewEl.innerHTML = progressView();
     else viewEl.innerHTML = checklistView();
+    if(render.keepScroll && extra && viewEl.querySelector('details.j-extra')) viewEl.querySelector('details.j-extra').open=true;
     if (render.keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
     render.keepScroll = false;
   }
@@ -126,7 +128,6 @@
     h += '<fieldset id="items" style="border:0;padding:0;margin:0"' + (completed ? ' disabled' : '') + '>';
     def.items.forEach(function (it, i) { h += itemHtml(it, i, run, def); });
     h += '</fieldset></section>';
-    if (run.mode === 'beginner') h += '<section class="card"><b>გასვლის გეგმა</b><p>დახურე გარიგება, თუ ფასი მიაღწევს EXIT 1-ს ან INV-ს, გამოჩნდება საპირისპირო Scorecard ან Sniperlator-ზე დივერგენცია.</p></section>';
 
     h += '<section class="status" id="status">' + statusHtml(run, def, completed) + '</section>';
     return h;
@@ -308,11 +309,29 @@
   }
 
   // --------------------------------------------------------------- journal list
+  function riskLine(e) {
+    var r=e.snapshot && e.snapshot.answers && e.snapshot.answers.risk;
+    if(!r || !C.riskAmount(r)) return '';
+    return '<div class="meta">ლოტი '+esc(r.lot)+' · რისკი '+esc(r.percent)+'% ($'+esc(C.riskAmount(r))+')</div>';
+  }
+  function summary(account){
+    var s=C.journalStats(data.entries,account);
+    if(!s.total) return '';
+    return '<section class="card stats"><div class="top"><b>'+(account==='demo'?'დემო':'რეალური')+'</b><strong class="'+(s.net<0?'negative':'positive')+'">'+(s.net>0?'+':'')+s.net.toFixed(2)+' $</strong></div><div class="numbers">'+
+      [['დახურული',s.total],['WIN',s.wins],['LOSS',s.losses],['BE',s.be]].map(function(x){return '<div>'+x[0]+'<b>'+x[1]+'</b></div>';}).join('')+
+      '</div>წესების დაცვა · '+(s.rated?Math.round(100*s.followed/s.rated)+'% ('+s.followed+'/'+s.rated+')':'—')+'</section>';
+  }
+  function choices(key, title, options, selected) {
+    return '<div class="field">'+esc(title)+'</div><div class="choices" role="group" aria-label="'+esc(title)+'">'+options.map(function(v){
+      return '<button type="button" data-action="choice" data-key="'+key+'" data-value="'+esc(v)+'" aria-pressed="'+(selected===v)+'">'+esc(({yes:'დიახ',no:'არა'})[v]||v)+'</button>';
+    }).join('')+'</div>';
+  }
   function journalView() {
     var p = prog();
     var evals = {}; p.evals.forEach(function (e) { evals[e.id] = e; });
     var list = data.entries.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
     var h = '<h1>ჟურნალი</h1><p class="sub">ერთი გარიგება = ერთი ჩანაწერი. ჩათვლილი დემო გარიგებები: <b>' + p.counted + ' / ' + p.required + '</b></p>';
+    h += summary('demo') + summary('real');
     if (!list.length) return h + '<div class="card empty">ჩანაწერები ჯერ არ არის.<br>დაიწყე <a href="#checklist">ჩეკლისტით</a>.</div>';
     list.forEach(function (e) {
       var ev = evals[e.id];
@@ -322,9 +341,9 @@
         '<div class="top"><b>' + esc(j.instrument || '—') + '</b>' + dirBadge(j.direction) + '</div>' +
         '<div class="top" style="margin-top:6px"><span class="meta">' + esc(j.date) + ' · ' + esc(j.session || '—') + ' · ' + (e.account === 'demo' ? 'დემო' : 'რეალური') + ' · ' + (e.mode === 'advanced' ? 'მოწინავე' : 'დამწყები') + '</span>' +
         '<span class="badge ' + e.status + '">' + STATUS_TXT[e.status] + '</span></div>' +
-        (r !== null ? '<div class="meta">შედეგი: <b>' + (r > 0 ? '+' : '') + r + ' $</b></div>' : '') +
+        riskLine(e) + (e.status==='closed' && r !== null ? '<div class="meta"><b class="'+(r>0?'positive':r<0?'negative':'')+'">'+(r>0?'WIN ':r<0?'LOSS ':'BE ') + (r > 0 ? '+' : '') + r + ' $</b></div>' : '') +
         (ev.counted ? '<div><span class="badge counted">✓ ჩაითვალა პროგრესში</span></div>'
-          : '<div class="why">არ ითვლება: ' + esc(ev.reasons.join(' · ')) + '</div>') +
+          : e.status!=='closed'||e.account!=='demo' ? '' : '<div class="why">არ ითვლება: ' + esc(ev.reasons.join(' · ')) + '</div>') +
         '</a>';
     });
     return h;
@@ -349,15 +368,20 @@
       return h;
     }
 
-    h += '<section class="card" id="journal-form"><h2>ჟურნალი</h2><p class="hint" style="margin-top:0">ყველა ველი ხელით ივსება და შესწორებადია. ცვლილებები ავტომატურად ინახება.</p>';
-    h += '<div class="row"><div><label class="field" for="j-date">თარიღი</label><input id="j-date" type="date" data-j="date" value="' + esc(j.date) + '"></div>' +
-      '<div><label class="field" for="j-session">სესია</label><select id="j-session" data-j="session"><option value="">— აირჩიე —</option>' +
-      C.SESSIONS.map(function (x) { return '<option' + (x === j.session ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div></div>';
-    h += '<label class="field" for="j-instrument">ინსტრუმენტი / წყვილი</label><input id="j-instrument" type="text" list="instr-list2" autocapitalize="none" autocorrect="off" data-j="instrument" value="' + esc(j.instrument) + '">' +
-      '<datalist id="instr-list2">' + INSTRUMENTS.map(function (i) { return '<option value="' + i + '">'; }).join('') + '</datalist>';
-    h += '<label class="field">მიმართულება</label><div class="seg dir" role="group">' +
-      '<button type="button" class="buy" data-action="jdir" data-value="BUY" aria-pressed="' + (j.direction === 'BUY') + '">▲ BUY · ყიდვა</button>' +
-      '<button type="button" class="sell" data-action="jdir" data-value="SELL" aria-pressed="' + (j.direction === 'SELL') + '">▼ SELL · გაყიდვა</button></div>';
+    var n=C.parseResult(j.result), outcome=j.outcome || (n===null?'':n>0?'WIN':n<0?'LOSS':'BE');
+    var amount=j.amount || (n===null?'':String(Math.abs(n)));
+    h += '<section class="card" id="journal-form"><b>'+esc(j.date)+' · '+esc(j.session)+' · '+(e.account==='demo'?'დემო':'რეალური')+'</b>'+riskLine(e)+
+      '<p class="hint">შესვლა · '+esc(j.entryReason || 'ჩეკლისტი')+'</p>'+
+      choices('outcome','შედეგი',['WIN','LOSS','BE'],outcome);
+    if(outcome && outcome!=='BE') h += '<label class="field" for="j-result">თანხა ($) · ნიშნის გარეშე</label><input id="j-result" inputmode="decimal" type="text" value="'+esc(amount)+'" placeholder="0.00"><small id="amount-error" role="status">'+(n===null?'შეიყვანე დადებითი თანხა':'')+'</small>';
+    h += choices('exitReason','გასვლის მიზეზი',EXIT_REASONS,j.exitReason);
+    if(j.exitReason && !EXIT_REASONS.includes(j.exitReason)) h+='<p>'+esc(j.exitReason)+'</p>';
+    h += choices('emotion','ემოცია',EMOTIONS,j.emotion);
+    if(j.emotion && !EMOTIONS.includes(j.emotion)) h+='<p>'+esc(j.emotion)+'</p>';
+    h += choices('followed','დავიცავი სავაჭრო წესები?',['yes','no'],j.followed);
+    h += '<p class="hint">ცვლილებები ავტომატურად ინახება.</p></section><details class="card j-extra"><summary>დამატებითი ველები და პარამეტრები</summary>';
+    if(j.formVersion!==2) h+='<label class="field" for="j-entry">შესვლის მიზეზი</label><textarea id="j-entry" data-j="entryReason">'+esc(j.entryReason)+'</textarea><p>ძველი ჩანაწერის ჩასათვლელად საჭიროა SL და TP.</p>';
+    else h+='<p class="hint">SL და TP არასავალდებულოა. მიუთითე დადებითი ფასი ან დატოვე ცარიელი.</p>';
     h += '<label class="field" for="j-stop">სტოპი</label><input id="j-stop" type="text" inputmode="decimal" data-j="stop" value="' + esc(j.stop) + '" placeholder="მაგ. 1.08250">';
     h += '<label class="field">Take Profit (ერთი ან რამდენიმე)</label><div class="tps">';
     (j.tps && j.tps.length ? j.tps : ['']).forEach(function (tp, i) {
@@ -365,21 +389,12 @@
         '<button type="button" class="btn-secondary" data-action="tp-remove" data-index="' + i + '" aria-label="TP ' + (i + 1) + ' წაშლა">×</button></div>';
     });
     h += '<button type="button" class="btn-secondary btn-small" data-action="tp-add">+ TP დამატება</button></div>';
-    h += '<label class="field" for="j-entry">შესვლის მიზეზი</label><textarea id="j-entry" data-j="entryReason">' + esc(j.entryReason) + '</textarea>';
-    h += '<label class="field" for="j-exit">გამოსვლის მიზეზი</label><input id="j-exit" type="text" list="exit-list" data-j="exitReason" value="' + esc(j.exitReason) + '" placeholder="მაგ. EXIT 1, INV…">' +
-      '<datalist id="exit-list">' + EXIT_REASONS.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
-    h += '<label class="field" for="j-result">შედეგი დოლარში (+ / − ან 0)</label><input id="j-result" type="text" inputmode="decimal" data-j="result" value="' + esc(j.result) + '" placeholder="+25 / -10 / 0">';
-    h += '<label class="field" for="j-emotion">ემოცია</label><input id="j-emotion" type="text" list="emo-list" data-j="emotion" value="' + esc(j.emotion) + '">' +
-      '<datalist id="emo-list">' + EMOTIONS.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
-    h += '</section>';
-
-    h += '<section class="card"><h2>ჩანაწერის პარამეტრები</h2>' +
-      '<p class="hint">ანგარიში · ' + (e.account === 'demo' ? 'დემო' : 'რეალური') + '</p>' +
+    h += '<div>' +
       checkbox('data-flag="isTest"', e.isTest, 'სატესტო ჩანაწერი (არ ითვლება)') +
-      checkbox('data-flag="markedDuplicate"', e.markedDuplicate, 'დუბლიკატი (არ ითვლება)') + '</section>';
+      checkbox('data-flag="markedDuplicate"', e.markedDuplicate, 'დუბლიკატი (არ ითვლება)') + '</div></details>';
 
     h += '<section class="card stack">';
-    if (e.status === 'open') h += '<button type="button" class="btn-primary" data-action="close" id="btn-close">გარიგების დახურვა</button><p class="hint">დახურვა არასრული ჟურნალითაც შეიძლება; პროგრესში ჩაითვლება მხოლოდ სრულად შევსების შემდეგ.</p>';
+    if (e.status === 'open') h += '<button type="button" class="btn-primary" data-action="close" id="btn-close">გარიგების დასრულება</button><p class="hint">არასრული ჩანაწერის შევსება მოგვიანებითაც შეგიძლია.</p>';
     else h += '<button type="button" class="btn-secondary" data-action="reopen">ხელახლა გახსნა</button>';
     h += '</section>';
     h += snapshotHtml(e.snapshot);
@@ -387,6 +402,11 @@
   }
 
   function countStatusHtml(e, ev) {
+    var invalid=C.journalMissing(e.journal).filter(function(m){return m.indexOf('შეასწორე')===0;});
+    if(invalid.length) return '<span class="negative">'+esc(invalid.join(' · '))+' ან დატოვე ცარიელი</span>';
+    if(e.status==='open') return 'ღია გარიგება · შედეგი დახურვისას შეავსე.';
+    if(e.status==='skipped') return 'გამოტოვებული';
+    if(e.account==='real') return 'რეალური ანგარიში · დემო პროგრესისგან დამოუკიდებელია.';
     if (ev.counted) return '<span class="badge counted">✓ ჩაითვალა დემო პროგრესში</span>';
     return '<b>პროგრესში ჯერ არ ითვლება:</b><ul class="small">' + ev.reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>';
   }
@@ -536,6 +556,16 @@
           break;
         }
         case 'jdir': saveJournal(r.id, { direction: b.getAttribute('data-value') }); rerender(); break;
+        case 'choice': {
+          var key=b.dataset.key, value=b.dataset.value;
+          var j=data.entries.find(function(x){return x.id===r.id;}).journal;
+          var patch={};
+          if(key==='outcome') {
+            var prev=C.parseResult(j.result);
+            patch=C.outcomePatch(value,j.amount || (prev ? String(Math.abs(prev)) : ''));
+          } else patch[key]=value;
+          saveJournal(r.id,patch); rerender(); break;
+        }
         case 'tp-add': {
           var e = data.entries.find(function (x) { return x.id === r.id; });
           saveJournal(r.id, { tps: (e.journal.tps || []).concat(['']) }); rerender(); break;
@@ -547,8 +577,11 @@
           saveJournal(r.id, { tps: tps }); rerender(); break;
         }
         case 'close':
+          var current = data.entries.find(function(x){return x.id===r.id;});
+          var problems=C.journalMissing(current.journal).filter(function(m){return m.indexOf('შეასწორე')===0;});
+          if(problems.length){toast(problems.join(' · ')+' ან დატოვე ცარიელი');break;}
           data = C.closeEntry(data, r.id).data; persist();
-          toast('გარიგება დაიხურა.'); rerender(); break;
+          toast('ჩანაწერი დაიხურა.'); render(); break;
         case 'reopen': data = C.reopenEntry(data, r.id).data; persist(); rerender(); break;
 
         case 'code-apply': {
@@ -643,7 +676,13 @@
   viewEl.addEventListener('input', function (ev) {
     var t = ev.target;
     var r = route();
-    if (t.matches('[data-risk]')) {
+    if(t.id==='j-result'){
+      var j=data.entries.find(function(x){return x.id===r.id;}).journal;
+      var patch=C.outcomePatch(j.outcome || (C.parseResult(j.result)<0?'LOSS':'WIN'),t.value);
+      saveJournal(r.id,patch);
+      document.getElementById('amount-error').textContent=patch.result?'':'შეიყვანე დადებითი თანხა';
+      refreshCountStatus(r.id);
+    } else if (t.matches('[data-risk]')) {
       if (editAnswers(function(a){
         if (!a.risk || typeof a.risk !== 'object') a.risk = {};
         a.risk[t.dataset.risk] = t.value;
