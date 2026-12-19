@@ -19,7 +19,7 @@
   // Only salted PBKDF2-SHA256 hashes are stored here — never the codes.
   // To revoke a code, delete its line; devices unlocked with it lock again.
   var ACCESS_CODES = [
-    { id: 'c3', salt: '4760c3a297879403ae625899cdfbd3ab', hash: 'db27a3637c1f7ce91a798b0df9a99bf0db76304c4728c051e26f470a0fcb2647', iter: 150000 }
+    { id: 'c4', salt: '3140e87e1be43d5bec2d9ad9dda89485', hash: 'e1db18c6d090b53c6e64f619939b7fefdee8cecdbf9465235eaeab002b5f895a', iter: 150000 }
   ];
 
   var SESSIONS = ['აზია', 'ლონდონი', 'ნიუ-იორკი', 'ლონდონი + ნიუ-იორკი', 'სხვა'];
@@ -30,27 +30,25 @@
   var CHECKLISTS = {
     beginner: {
       id: 'beginner',
-      version: 'beginner-v1',
-      title: 'დამწყები | დემო',
-      subtitle: 'შესვლისა და გასვლის 5 წესი',
+      version: 'beginner-v2',
+      title: 'დამწყები',
+      subtitle: 'შესვლის 6 პირობა',
       items: [
         { id: 'news', kind: 'check', title: 'მაღალი გავლენის სიახლეები',
           text: 'Forex Factory-ზე ხელით შევამოწმე წითლად მონიშნული სიახლეები. სიახლემდე და მის შემდეგ 30–60 წუთის განმავლობაში არ ვვაჭრობ.',
           hint: 'აპი კალენდარს თვითონ არ ამოწმებს — ეს შენი ხელით დადასტურებაა.' },
         { id: 'scorecard', kind: 'check', title: 'Scorecard',
-          text: 'Scorecard გამოჩნდა. მის გამოჩენამდე გარიგებაში არ შევდივარ.' },
-        { id: 'zone', kind: 'check', title: 'შესვლის ზონა',
-          text: 'სანთელი დაიხურა ზონის გარეთ და ფასი დაბრუნდა ზონაში.' },
+          text: 'Scorecard გამოჩნდა და ემთხვევა ჩემს მიმართულებას.' },
+        { id: 'outside', kind: 'check', title: 'სანთლის დახურვა', text: 'სანთელი ზონის გარეთ დაიხურა.' },
+        { id: 'zone', kind: 'check', title: 'ფასის დაბრუნება', text: 'დახურვის შემდეგ ფასი ზონაში დაბრუნდა.', hint: 'თუ ფასი არ დაბრუნდა, გამოტოვე გარიგება.' },
         { id: 'inv_exit', kind: 'check', title: 'INV და EXIT',
           text: 'ვიყენებ Sniper Pro-ს მიერ მითითებულ INV და EXIT დონეებს.' },
-        { id: 'exit_plan', kind: 'check', title: 'გასვლის გეგმა',
-          text: 'შესვლამდე ვიცი, როდის გამოვალ: ფასი მიაღწევს EXIT 1-ს ან INV-ს, გამოჩნდება საპირისპირო Scorecard ან Sniperlator-ზე დივერგენცია.',
-          hint: 'არცერთი სიგნალი ახლა არ უნდა იყოს მომხდარი. რეალურ გასვლის მიზეზს მოგვიანებით ჩაწერ ჟურნალში.' }
+        { id: 'risk', kind: 'risk', title: 'რისკის მართვა', text: 'ჩაწერე წინასწარ გამოთვლილი ლოტი. აპი მის სისწორეს არ ამოწმებს.' }
       ]
     },
     advanced: {
       id: 'advanced',
-      version: 'advanced-v1',
+      version: 'advanced-v2',
       title: 'მოწინავე',
       subtitle: 'ბაზრის კონტექსტი, ჩარტის დადასტურებები და რისკი',
       minConfirmations: 5,
@@ -61,24 +59,22 @@
         { id: 'tf', kind: 'tf', title: 'ანალიზი დიდი ტაიმფრეიმიდან პატარაზე',
           text: 'D1 → H1 → M15 → M5. ბაზარი კონსოლიდაციაშია თუ ტრენდში? თუ ტრენდშია, იმპულსია თუ უკუსვლა? გადაამოწმე Trend Screener-ზე.' },
         { id: 'conf', kind: 'confirmations', title: 'ჩარტზე 5–7 დადასტურება',
-          text: 'მონიშნე მხოლოდ ის, რაც ჩარტზე დაინახე. საჭიროა მინიმუმ 5 განსხვავებული დადასტურება.',
+          text: 'მონიშნე მინიმუმ 5 დამოუკიდებელი დადასტურება ერთსა და იმავე არეში, არჩეული მიმართულებით. Scorecard არჩევითია.',
           options: [
-            { id: 'level', label: 'დონე', text: 'ფასი შეეხო საკვანძო დონეს' },
+            { id: 'level', label: 'დონე', text: 'ფასმა საკვანძო დონეზე რეაქცია აჩვენა' },
             { id: 'pivot', label: 'Pivot', text: 'Pivot-ის მხარდაჭერა ან წინააღმდეგობა ემთხვევა ამ დონეს' },
             { id: 'bands', label: 'Reversal Bands', text: 'ფასი აისხლიტა რევერსალის ზოლიდან' },
             { id: 'candle', label: 'სანთელი', text: 'სანთლის ფერი', color: true },
             { id: 'arrow', label: 'ისარი', text: 'ისარი — დიდი და პატარა ერთად ერთ დადასტურებად ითვლება; დიდს მეტი მნიშვნელობა აქვს', color: true, sizes: true },
-            { id: 'scorecard', label: 'Scorecard', text: 'Scorecard-ის ფერი და ქულა (უფრო მაღალი ქულა დამატებითი დადასტურებაა)', color: true, score: true },
+            { id: 'scorecard', label: 'Scorecard', text: 'Scorecard-ის ფერი და ქულა (მაღალი ქულა მეტ თანხვედრას აჩვენებს)', color: true, score: true },
             { id: 'ema_color', label: 'EMA ფერი', text: 'მოკლევადიანი EMA-ს ფერი', color: true },
-            { id: 'ema_sr', label: 'EMA მდებარეობა', text: 'იისფერი ან ოქროსფერი EMA მხარდაჭერად / წინააღმდეგობად მუშაობს' }
+            { id: 'ema_sr', label: 'EMA მდებარეობა', text: 'Purple ან Golden EMA-ს მდებარეობა და დახრილობა მხარდაჭერას ან წინააღმდეგობას ადასტურებს' }
           ] },
         { id: 'candle_mark', kind: 'check', title: 'მონიშნე სანთელი',
           text: 'გავავლე შავი ვერტიკალური ხაზი იმ სანთელთან, რომელსაც ვამოწმებ.' },
         { id: 'sniperlator', kind: 'sniperlator', title: 'Sniperlator',
-          text: 'შეამოწმე ოსცილატორი და Trend Bar. დამატებით დააკვირდი დივერგენციას, წერტილებს, რეტესტიდან ან რევერსალის ზოლიდან ასხლეტას და ღრუბელს.' },
-        { id: 'risk', kind: 'check', title: 'რისკის მართვა',
-          text: 'რისკი განვსაზღვრე და ვეთანხმები ამ გარიგებისთვის.',
-          hint: 'ფურცელზე ამ პუნქტის დეტალები არ არის — ამიტომ აქ მხოლოდ ხელით დადასტურებაა (დროებითი გადაწყვეტა).' }
+          text: 'შეამოწმე ოსცილატორი და Trend Bar. ლურჯი — BUY, წითელი — SELL. დამატებით დააკვირდი დივერგენციას, წერტილებს, რეტესტიდან ან რევერსალის ზოლიდან ასხლეტას და ღრუბელს.' },
+        { id: 'risk', kind: 'risk', title: 'რისკის მართვა', text: 'ჩაწერე წინასწარ გამოთვლილი ლოტი. აპი მის სისწორეს არ ამოწმებს.' }
       ]
     }
   };
@@ -121,17 +117,13 @@
       var raw = storage.getItem(CONFIG_KEY);
       if (raw) {
         var p = JSON.parse(raw);
-        var n = parseInt(p && p.requiredDemoTrades, 10);
-        if (n >= 1 && n <= 1000) c.requiredDemoTrades = n;
         if (p && typeof p.accessCodeId === 'string') { c.accessCodeId = p.accessCodeId; c.accessCodeAt = p.accessCodeAt || null; }
       }
     } catch (e) { /* keep default */ }
     return c;
   }
   function saveConfig(storage, cfg) {
-    var n = parseInt(cfg.requiredDemoTrades, 10);
-    if (!(n >= 1 && n <= 1000)) throw new Error('ზღვარი უნდა იყოს 1-დან 1000-მდე');
-    var out = { requiredDemoTrades: n };
+    var out = clone(DEFAULT_CONFIG);
     if (cfg.accessCodeId) { out.accessCodeId = cfg.accessCodeId; out.accessCodeAt = cfg.accessCodeAt || null; }
     storage.setItem(CONFIG_KEY, JSON.stringify(out));
   }
@@ -139,12 +131,14 @@
   // ---------------------------------------------------------------------
   // Checklist run (the "draft" pre-trade checklist)
   // ---------------------------------------------------------------------
+  function accountFor(mode) { return mode === 'advanced' ? 'real' : 'demo'; }
+
   function newRun(mode, setup) {
     var s = setup || {};
     return {
-      runId: uid('run'),
+      runId: uid('run'), rulesVersion: 2,
       mode: mode || 'beginner',
-      setup: { account: s.account || 'demo', instrument: s.instrument || '', session: s.session || '', direction: s.direction || '' },
+      setup: { account: accountFor(mode), instrument: s.instrument || '', session: s.session || '', direction: s.direction || '' },
       answers: {},
       startedAt: nowIso(),
       completedAt: null,
@@ -164,8 +158,9 @@
     if (before === value) return { run: r, reset: false, uncompleted: false };
     var hadAnswers = Object.keys(r.answers).length > 0;
     var wasCompleted = !!r.completedAt;
-    if (field === 'mode') r.mode = value; else r.setup[field] = value;
-    var resetsAnswers = field === 'mode' || field === 'instrument' || field === 'direction';
+    if (field === 'account') return {run:r, reset:false, uncompleted:false};
+    if (field === 'mode') { r.mode = value; r.setup.account = accountFor(value); } else r.setup[field] = value;
+    var resetsAnswers = ['mode','instrument','direction','session','account'].includes(field);
     if (resetsAnswers) r.answers = {};
     r.completedAt = null; r.completedSig = null;
     return { run: r, reset: resetsAnswers && hadAnswers, uncompleted: wasCompleted };
@@ -191,9 +186,28 @@
     return { count: count, details: details };
   }
 
+  function riskAmount(a) {
+    function positive(v) {
+      var raw = String(v).trim().replace(',', '.');
+      var n = Number(raw);
+      return /^(?:\d+\.?\d*|\.\d+)$/.test(raw) && Number.isFinite(n) && n > 0 ? n : 0;
+    }
+    a = a || {};
+    var percent = positive(a.percent);
+    var amount = positive(a.balance) * (percent / 100);
+    if (!Number.isFinite(amount) || percent > 100 || amount < 0.01) return null;
+    return amount.toFixed(2);
+  }
+
   function itemStatus(item, answers, setup, def) {
     var a = answers[item.id];
     switch (item.kind) {
+      case 'risk': {
+        if (!riskAmount(a)) return {ok:false, missing:'შეამოწმე დეპოზიტი და რისკის პროცენტი'};
+        var lot = String(a.lot).trim().replace(',', '.');
+        return /^(?:[0-9]+[.]?[0-9]*|[.][0-9]+)$/.test(lot) && Number.isFinite(+lot) && +lot > 0
+          ? {ok:true} : {ok:false, missing:'ჩაწერე ლოტი'};
+      }
       case 'check':
         return a === true ? { ok: true } : { ok: false, missing: item.title };
       case 'tf': {
@@ -229,7 +243,7 @@
     if (!s.instrument || !String(s.instrument).trim()) missing.push('ინსტრუმენტი');
     if (!s.session) missing.push('სესია');
     if (s.direction !== 'BUY' && s.direction !== 'SELL') missing.push('მიმართულება BUY / SELL');
-    if (s.account !== 'demo' && s.account !== 'real') missing.push('ანგარიში');
+    if (run.mode !== def.id || s.account !== accountFor(run.mode)) missing.push('ანგარიში');
     var done = 0;
     var statuses = {};
     def.items.forEach(function (it) {
@@ -336,7 +350,6 @@
       });
     }
     ['isTest', 'markedDuplicate'].forEach(function (k) { if (k in patch) e[k] = !!patch[k]; });
-    if ('account' in patch && (patch.account === 'demo' || patch.account === 'real')) e.account = patch.account;
     e.updatedAt = nowIso(ctx && ctx.now);
     // e.snapshot is never touched here.
     return { data: d, entry: e };
@@ -403,7 +416,7 @@
       else if (e.status === 'open') reasons.push('ღიაა — დახურე გარიგება');
       else if (e.status !== 'closed') reasons.push('დრაფტი');
       if (e.status !== 'skipped') {
-        if (e.account !== 'demo') reasons.push('არ არის დემო ანგარიში');
+        if (e.account !== 'demo' || (e.snapshot && e.snapshot.setup && e.snapshot.setup.account !== 'demo')) reasons.push('არ არის დემო ანგარიში');
         if (e.isTest) reasons.push('სატესტოდ მონიშნული');
         if (e.markedDuplicate || dup) reasons.push('დუბლიკატი');
         if (!snapshotPassedBeforeEntry(e)) reasons.push('ჩეკლისტი არ იყო დადასტურებული შესვლამდე');
@@ -427,7 +440,7 @@
     return { counted: counted, required: required, unlocked: byTrades || byCode, unlockedByTrades: byTrades, unlockedByCode: byCode, evals: evals };
   }
 
-  function normalizeCode(code) { return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function normalizeCode(code) { return String(code || '').trim(); }
   function hexToBytes(h) { var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
   function bytesToHex(b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
 
@@ -463,7 +476,7 @@
   return {
     DATA_KEY: DATA_KEY, CONFIG_KEY: CONFIG_KEY, DEFAULT_CONFIG: DEFAULT_CONFIG,
     CHECKLISTS: CHECKLISTS, SESSIONS: SESSIONS, COLOR_FOR: COLOR_FOR,
-    clone: clone, uid: uid,
+    accountFor: accountFor, riskAmount: riskAmount, clone: clone, uid: uid,
     emptyData: emptyData, loadData: loadData, saveData: saveData, loadConfig: loadConfig, saveConfig: saveConfig,
     newRun: newRun, changeSetup: changeSetup, validateRun: validateRun, completeRun: completeRun,
     isRunCompleted: isRunCompleted, countConfirmations: countConfirmations, runSignature: runSignature,

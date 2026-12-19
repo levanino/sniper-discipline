@@ -14,7 +14,7 @@
 
   var data = C.loadData(S);
   var config = C.loadConfig(S);
-  var busy = false;
+  var busy = false, showCode = false;
   var codeTries = { n: 0, until: 0 };
   var viewEl = document.getElementById('view');
 
@@ -48,6 +48,11 @@
   var STATUS_TXT = { open: 'ღია', closed: 'დახურული', skipped: 'გამოტოვებული' };
 
   function getRun() {
+    if (data.draft && (!data.draft.rulesVersion || data.draft.setup.account !== C.accountFor(data.draft.mode))) {
+      data.draft = C.newRun('beginner', data.draft.setup);
+
+      persist();
+    }
     if (!data.draft) {
       data.draft = C.newRun('beginner');
       persist();
@@ -94,37 +99,34 @@
     h += '<h1>ვაჭრობამდე</h1><p class="sub">ყველა პუნქტი იწყება მოუნიშნავად. მონიშნე მხოლოდ ის, რაც ნამდვილად შეამოწმე.</p>';
 
     h += '<section class="card"><h2>რეჟიმი</h2><div class="seg" role="group" aria-label="რეჟიმი">' +
-      '<button type="button" data-action="mode" data-value="beginner" aria-pressed="' + (run.mode === 'beginner') + '">დამწყები</button>' +
-      '<button type="button" data-action="mode" data-value="advanced" aria-pressed="' + (run.mode === 'advanced') + '"' + (p.unlocked ? '' : ' disabled') + '>' +
-      (p.unlocked ? 'მოწინავე' : '🔒 მოწინავე (' + p.counted + ' / ' + p.required + ')') + '</button></div>';
-    if (!p.unlocked) h += '<p class="hint">მოწინავე ჩეკლისტი გაიხსნება ' + p.required + ' ჩათვლილი დემო გარიგების შემდეგ ან წვდომის კოდით. <a href="#progress">რა აკლია?</a></p>' + codeFormHtml();
-    else h += '<p class="hint">მოწინავე ჩეკლისტის გახსნა არ ნიშნავს რეალურ ანგარიშზე ვაჭრობის ნებართვას. ის დემოზეც გამოიყენება.</p>';
+      '<button type="button" data-action="mode" data-value="beginner" aria-pressed="' + (run.mode === 'beginner') + '">დამწყები<span>დემო</span></button>' +
+      '<button type="button" data-action="mode" data-value="advanced" aria-pressed="' + (run.mode === 'advanced') + '"' + (p.unlocked ? '' : ' data-locked="true" aria-expanded="' + showCode + '"') + '>' +
+      (p.unlocked ? '' : '🔒 ') + 'მოწინავე<span>რეალური</span></button></div>';
+    if (!p.unlocked && showCode) h += '<div id="unlock"><p>დემო პროგრესი · ' + p.counted + ' / ' + p.required + ' · დარჩა ' + (p.required-p.counted) + '</p>' + codeFormHtml() + '</div>';
+    else if (!p.unlocked) h += '<p class="hint"><a href="#progress">გახსნა · ' + p.counted + ' / ' + p.required + ' დემო გარიგება ან კოდი</a></p>';
     h += '</section>';
 
     h += '<section class="card"><h2>გარიგება</h2>';
-    h += '<label class="field">ანგარიში</label><div class="seg" role="group" aria-label="ანგარიში">' +
-      '<button type="button" data-action="setup" data-field="account" data-value="demo" aria-pressed="' + (s.account === 'demo') + '">დემო</button>' +
-      '<button type="button" data-action="setup" data-field="account" data-value="real" aria-pressed="' + (s.account === 'real') + '">რეალური</button></div>';
-    if (s.account === 'real') h += '<p class="warnbox" id="real-note">რეალური ანგარიში: ჩეკლისტი და ჟურნალი ჩვეულებრივ მუშაობს, მაგრამ ეს გარიგება 30 დემო გარიგების პროგრესში არ ჩაითვლება.</p>';
     h += '<label class="field" for="instrument">ინსტრუმენტი / წყვილი</label>' +
       '<div class="seg quick" role="group" aria-label="სწრაფი არჩევა">' + QUICK_INSTRUMENTS.map(function (q) {
         return '<button type="button" data-action="setup" data-field="instrument" data-value="' + q[0] + '" aria-pressed="' + (s.instrument === q[0]) + '">' + esc(q[1]) + '</button>';
       }).join('') + '</div>' +
-      '<input id="instrument" type="text" list="instr-list" autocomplete="off" autocapitalize="characters" placeholder="მაგ. EURUSD" value="' + esc(s.instrument) + '" data-setup-text="instrument">' +
+      '<input id="instrument" type="text" list="instr-list" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="მაგ. EURUSD" value="' + esc(s.instrument) + '" data-setup-text="instrument">' +
       '<datalist id="instr-list">' + INSTRUMENTS.map(function (i) { return '<option value="' + i + '">'; }).join('') + '</datalist>';
     h += '<label class="field" for="session">სესია</label><select id="session" data-setup-select="session"><option value="">— აირჩიე —</option>' +
       C.SESSIONS.map(function (x) { return '<option' + (x === s.session ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
     h += '<label class="field">მიმართულება</label><div class="seg dir" role="group" aria-label="მიმართულება">' +
       '<button type="button" class="buy" data-action="setup" data-field="direction" data-value="BUY" aria-pressed="' + (s.direction === 'BUY') + '">▲ BUY · ყიდვა</button>' +
       '<button type="button" class="sell" data-action="setup" data-field="direction" data-value="SELL" aria-pressed="' + (s.direction === 'SELL') + '">▼ SELL · გაყიდვა</button></div>';
-    h += '<p class="hint">ინსტრუმენტის, მიმართულების ან რეჟიმის შეცვლა ყველა მონიშვნას აუქმებს.</p></section>';
+    h += '<p class="hint">პარამეტრის შეცვლა ჩეკლისტს თავიდან იწყებს.</p></section>';
 
     if (run.mode === 'beginner') h += trainingBox();
 
-    h += '<section class="card"><h2>' + esc(def.title) + '</h2><p class="sub">' + esc(def.subtitle) + ' · ვერსია ' + esc(def.version) + '</p>';
+    h += '<section class="card"><h2>' + esc(def.title) + '</h2><p class="sub">' + esc(def.subtitle) + '</p>';
     h += '<fieldset id="items" style="border:0;padding:0;margin:0"' + (completed ? ' disabled' : '') + '>';
     def.items.forEach(function (it, i) { h += itemHtml(it, i, run, def); });
     h += '</fieldset></section>';
+    if (run.mode === 'beginner') h += '<section class="card"><b>გასვლის გეგმა</b><p>დახურე გარიგება, თუ ფასი მიაღწევს EXIT 1-ს ან INV-ს, გამოჩნდება საპირისპირო Scorecard ან Sniperlator-ზე დივერგენცია.</p></section>';
 
     h += '<section class="status" id="status">' + statusHtml(run, def, completed) + '</section>';
     return h;
@@ -132,7 +134,7 @@
 
   function codeFormHtml() {
     return '<label class="field" for="access-code">წვდომის კოდი</label>' +
-      '<div class="row"><input id="access-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="შეიყვანე კოდი">' +
+      '<div class="row"><input id="access-code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="შეიყვანე კოდი">' +
       '<button type="button" class="btn-primary" data-action="code-apply" style="flex:0 0 110px">გახსნა</button></div>';
   }
 
@@ -142,7 +144,7 @@
       '<p><b>საწყისი ეტაპი:</b> 15–20 გარიგება კვირაში, საშუალოდ დაახლოებით 3 დღეში.<br>' +
       '<b>მეორე კვირიდან:</b> ერთი და იგივე 3 ტაიმფრეიმი; მაქსიმუმ 3 გარიგება დღეში.</p>' +
       '<p>ეს კვირა: <b>' + st.week + '</b> გარიგება · დღეს: <b>' + st.today + '</b></p>' +
-      '<p class="small">ეს მითითებაა, არა სამიზნე. ნუ შეხვალ გარიგებაში მხოლოდ რაოდენობის შესავსებად — გამოტოვებაც სწორი გადაწყვეტილებაა.</p>' +
+      '<p class="small">შეაგროვე 30–50 ჩანაწერი. 70%-ზე მეტი მოგების სიხშირე სავარჯიშო ნიშნულია და შედეგს არ უზრუნველყოფს. ნუ შეხვალ გარიგებაში მხოლოდ რაოდენობის შესავსებად — გამოტოვებაც სწორი გადაწყვეტილებაა.</p>' +
       (st.today >= 3 ? '<p class="warnbox">დღეს უკვე ' + st.today + ' გარიგება გაქვს. მითითება მეორე კვირიდან: მაქსიმუმ 3 დღეში.</p>' : '') +
       '</details></section>';
   }
@@ -175,6 +177,14 @@
       h += checkbox('data-answer="' + it.id + '"', a === true, esc(it.text), 'main');
     } else {
       h += '<div class="text">' + esc(it.text) + '</div>';
+    }
+    if (it.kind === 'risk') {
+      var risk = a || {};
+      h += '<div class="risk-grid">';
+      [['balance','დეპოზიტი ($)'],['percent','რისკი (%)'],['lot','ლოტი']].forEach(function(pair){
+        h += '<label>' + pair[1] + '<input type="text" inputmode="decimal" autocomplete="off" data-risk="'+pair[0]+'" value="'+esc(risk[pair[0]] || '')+'"></label>';
+      });
+      h += '</div><div class="risk-total">დასაშვები ზარალი <output id="amount">'+(C.riskAmount(risk) ? '$'+C.riskAmount(risk) : '—')+'</output></div>';
     }
     if (it.kind === 'tf') {
       var t = a || {};
@@ -246,7 +256,7 @@
     var pct = Math.round(100 * v.done / v.total);
     var h = '';
     if (completed) {
-      h += '<div class="passed" id="passed">✓ ჩეკლისტი გავლილია</div>';
+      h += '<div class="passed" id="passed">✓ ჩეკლისტი გავლილია · ' + (run.setup.account === 'real' ? 'რეალური' : 'დემო') + '</div>';
       h += '<div class="stack">' +
         '<button type="button" class="btn-ok" data-action="enter" id="btn-enter">გარიგებაში შევედი</button>' +
         '<p class="hint" style="margin:0">მხოლოდ ჟურნალში ჩაიწერს შენს დადასტურებულ შესვლას. ორდერი არ იგზავნება.</p>' +
@@ -257,10 +267,10 @@
     h += '<div><span class="counter" id="items-progress">' + v.done + ' / ' + v.total + '</span> პუნქტი შესრულებულია</div>';
     h += '<div class="bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div>';
     if (v.missing.length) {
-      h += '<details class="missing" id="missing"' + (statusHtml.open ? ' open' : '') + '><summary>აკლია (' + v.missing.length + '): ' + esc(v.missing[0]) + (v.missing.length > 1 ? '…' : '') + '</summary><ul>' + v.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></details>';
+      h += '<details class="missing" id="missing"' + (statusHtml.open ? ' open' : '') + '><summary>აკლია · ' + esc(v.missing[0]) + (v.missing.length > 1 ? '…' : '') + '</summary><ul>' + v.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></details>';
     }
     h += '<div class="stack"><button type="button" class="btn-primary" data-action="complete" id="btn-complete"' + (v.ok ? '' : ' disabled aria-disabled="true"') + '>ჩეკლისტის დასრულება</button>' +
-      '<button type="button" class="btn-link" data-action="skip" id="btn-skip">გამოვტოვე ეს გარიგება</button></div>';
+      '<button type="button" class="btn-link" data-action="skip" id="btn-skip">გამოვტოვე</button></div>';
     return h;
   }
 
@@ -292,7 +302,7 @@
     var res = C.changeSetup(getRun(), field, value);
     data.draft = res.run;
     persist();
-    if (res.reset) toast('შეიცვალა ' + ({ mode: 'რეჟიმი', instrument: 'ინსტრუმენტი', direction: 'მიმართულება' }[field]) + ' — წინა მონიშვნები გაუქმდა.');
+    if (res.reset) toast('შეიცვალა ' + ({ account:'ანგარიში', session:'სესია', mode: 'რეჟიმი', instrument: 'ინსტრუმენტი', direction: 'მიმართულება' }[field]) + ' — წინა მონიშვნები გაუქმდა.');
     else if (res.uncompleted) toast('პარამეტრი შეიცვალა — ჩეკლისტი ხელახლა დაასრულე.');
     rerender();
   }
@@ -343,7 +353,7 @@
     h += '<div class="row"><div><label class="field" for="j-date">თარიღი</label><input id="j-date" type="date" data-j="date" value="' + esc(j.date) + '"></div>' +
       '<div><label class="field" for="j-session">სესია</label><select id="j-session" data-j="session"><option value="">— აირჩიე —</option>' +
       C.SESSIONS.map(function (x) { return '<option' + (x === j.session ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div></div>';
-    h += '<label class="field" for="j-instrument">ინსტრუმენტი / წყვილი</label><input id="j-instrument" type="text" list="instr-list2" autocapitalize="characters" data-j="instrument" value="' + esc(j.instrument) + '">' +
+    h += '<label class="field" for="j-instrument">ინსტრუმენტი / წყვილი</label><input id="j-instrument" type="text" list="instr-list2" autocapitalize="none" autocorrect="off" data-j="instrument" value="' + esc(j.instrument) + '">' +
       '<datalist id="instr-list2">' + INSTRUMENTS.map(function (i) { return '<option value="' + i + '">'; }).join('') + '</datalist>';
     h += '<label class="field">მიმართულება</label><div class="seg dir" role="group">' +
       '<button type="button" class="buy" data-action="jdir" data-value="BUY" aria-pressed="' + (j.direction === 'BUY') + '">▲ BUY · ყიდვა</button>' +
@@ -364,9 +374,7 @@
     h += '</section>';
 
     h += '<section class="card"><h2>ჩანაწერის პარამეტრები</h2>' +
-      '<label class="field">ანგარიში</label><div class="seg" role="group">' +
-      '<button type="button" data-action="eacc" data-value="demo" aria-pressed="' + (e.account === 'demo') + '">დემო</button>' +
-      '<button type="button" data-action="eacc" data-value="real" aria-pressed="' + (e.account === 'real') + '">რეალური</button></div>' +
+      '<p class="hint">ანგარიში · ' + (e.account === 'demo' ? 'დემო' : 'რეალური') + '</p>' +
       checkbox('data-flag="isTest"', e.isTest, 'სატესტო ჩანაწერი (არ ითვლება)') +
       checkbox('data-flag="markedDuplicate"', e.markedDuplicate, 'დუბლიკატი (არ ითვლება)') + '</section>';
 
@@ -398,6 +406,9 @@
       'სტატუსი: ' + (snap.passed ? '<span class="yes">ჩეკლისტი გავლილი იყო</span>' : '<span class="no">ჩეკლისტი არ იყო გავლილი</span>') + '</p><ul>';
     snap.items.forEach(function (it) {
       var a = snap.answers[it.id];
+      if (it.kind === 'risk' && a) {
+        h += '<li>დეპოზიტი $'+esc(a.balance)+' · რისკი '+esc(a.percent)+'% · $'+esc(C.riskAmount(a) || '—')+' · ლოტი '+esc(a.lot)+'</li>';
+      }
       if (it.kind === 'check') {
         h += '<li>' + (a === true ? '<span class="yes">✓</span>' : '<span class="no">✗</span>') + ' <b>' + esc(it.title) + ':</b> <span data-snap-text="' + esc(it.id) + '">' + esc(it.text) + '</span></li>';
       } else if (it.kind === 'tf') {
@@ -438,7 +449,7 @@
     var h = '<h1>პროგრესი</h1><p class="sub">ითვლება მხოლოდ უნიკალური, დახურული დემო გარიგება სრული ჟურნალით და შესვლამდე დადასტურებული ჩეკლისტით.</p>';
     h += '<section class="card"><div class="big" id="progress-count">' + p.counted + ' / ' + p.required + '</div>' +
       '<div class="bar"><span style="width:' + pct + '%"></span></div>';
-    if (p.unlocked) h += '<p class="passed" id="advanced-state">🔓 მოწინავე ჩეკლისტი გახსნილია</p><p class="warnbox">ეს არ ნიშნავს რეალურ ანგარიშზე ვაჭრობის ნებართვას. მოწინავე ჩეკლისტი დემოზეც გამოიყენე. დამწყების რეჟიმიც ხელმისაწვდომი რჩება.</p>';
+    if (p.unlocked) h += '<p class="passed" id="advanced-state">🔓 მოწინავე ჩეკლისტი გახსნილია</p><p class="warnbox">ეს არ ნიშნავს რეალურ ანგარიშზე ვაჭრობის ნებართვას. დემოზე სავარჯიშოდ აირჩიე დამწყები.</p>';
     else h += '<p id="advanced-state">🔒 მოწინავე ჩეკლისტი ჩაკეტილია — დარჩა <b>' + (p.required - p.counted) + '</b> ჩათვლილი გარიგება.</p>';
     h += '<p class="small muted">მოგების პროცენტი (მაგ. 70%) გახსნის პირობა არ არის.</p></section>';
 
@@ -466,10 +477,7 @@
 
     h += trainingBox();
 
-    h += '<section class="card"><h2>პარამეტრები</h2>' +
-      '<label class="field" for="cfg-required">მოწინავე ჩეკლისტის გასახსნელად საჭირო დემო გარიგებები</label>' +
-      '<div class="row"><input id="cfg-required" type="number" min="1" max="1000" value="' + p.required + '"><button type="button" class="btn-secondary" data-action="save-config" style="flex:0 0 120px">შენახვა</button></div>' +
-      '<p class="hint">ნაგულისხმევი: ' + C.DEFAULT_CONFIG.requiredDemoTrades + '. ინახება ცალკე კონფიგურაციაში.</p>' +
+    h += '<section class="card">' +
       '<h2 style="margin-top:16px">სარეზერვო ასლი</h2><div class="row">' +
       '<button type="button" class="btn-secondary" data-action="export">ექსპორტი (JSON)</button>' +
       '<label class="btn-secondary" style="display:flex;align-items:center;justify-content:center;border:1px solid #b9c8c8;border-radius:12px;min-height:48px;cursor:pointer">იმპორტი<input type="file" accept="application/json,.json" id="import-file" hidden></label></div>' +
@@ -489,8 +497,10 @@
     try {
       switch (act) {
         case 'mode':
-          if (b.getAttribute('data-value') === 'advanced' && !prog().unlocked) { toast('მოწინავე ჩეკლისტი ჯერ ჩაკეტილია.'); return; }
-          applySetup('mode', b.getAttribute('data-value')); break;
+          if (b.getAttribute('data-value') === 'advanced' && !prog().unlocked) { showCode = !showCode; rerender();
+            if (showCode) document.getElementById('access-code').focus();
+            return; }
+          showCode = false; applySetup('mode', b.getAttribute('data-value')); break;
         case 'setup': applySetup(b.getAttribute('data-field'), b.getAttribute('data-value')); break;
         case 'sub': {
           var path = b.getAttribute('data-path'); var val = b.getAttribute('data-value');
@@ -505,7 +515,7 @@
         case 'complete': {
           var run = getRun();
           data.draft = C.completeRun(run, defFor(run.mode), { advancedUnlocked: prog().unlocked });
-          persist(); rerender(); break;
+          persist(); rerender(); document.getElementById("btn-enter").scrollIntoView({block:"center"}); break;
         }
         case 'uncomplete':
           data.draft.completedAt = null; data.draft.completedSig = null; persist(); rerender(); break;
@@ -526,7 +536,6 @@
           break;
         }
         case 'jdir': saveJournal(r.id, { direction: b.getAttribute('data-value') }); rerender(); break;
-        case 'eacc': data = C.updateEntry(data, r.id, { account: b.getAttribute('data-value') }).data; persist(); rerender(); break;
         case 'tp-add': {
           var e = data.entries.find(function (x) { return x.id === r.id; });
           saveJournal(r.id, { tps: (e.journal.tps || []).concat(['']) }); rerender(); break;
@@ -541,11 +550,7 @@
           data = C.closeEntry(data, r.id).data; persist();
           toast('გარიგება დაიხურა.'); rerender(); break;
         case 'reopen': data = C.reopenEntry(data, r.id).data; persist(); rerender(); break;
-        case 'save-config': {
-          var n = document.getElementById('cfg-required').value;
-          C.saveConfig(S, { requiredDemoTrades: n, accessCodeId: config.accessCodeId, accessCodeAt: config.accessCodeAt }); config = C.loadConfig(S);
-          toast('ზღვარი შენახულია: ' + config.requiredDemoTrades); rerender(); break;
-        }
+
         case 'code-apply': {
           var now = Date.now();
           if (codeTries.until > now) { toast('ძალიან ბევრი მცდელობა. სცადე ' + Math.ceil((codeTries.until - now) / 1000) + ' წამში.'); break; }
@@ -557,7 +562,7 @@
               if (codeTries.n >= 5) { codeTries.n = 0; codeTries.until = Date.now() + 30000; }
               toast('კოდი არასწორია.'); b.disabled = false; return;
             }
-            config.accessCodeId = id; config.accessCodeAt = new Date().toISOString();
+            showCode = false; config.accessCodeId = id; config.accessCodeAt = new Date().toISOString();
             C.saveConfig(S, config); config = C.loadConfig(S);
             toast('მოწინავე ჩეკლისტი გაიხსნა კოდით.'); rerender();
           }).catch(function (e) { toast(e.message); b.disabled = false; });
@@ -638,7 +643,17 @@
   viewEl.addEventListener('input', function (ev) {
     var t = ev.target;
     var r = route();
-    if (t.matches('[data-note]')) {
+    if (t.matches('[data-risk]')) {
+      if (editAnswers(function(a){
+        if (!a.risk || typeof a.risk !== 'object') a.risk = {};
+        a.risk[t.dataset.risk] = t.value;
+      })) {
+        var draft = getRun(), amount = C.riskAmount(draft.answers.risk);
+        document.getElementById('amount').textContent = amount ? '$'+amount : '—';
+        t.closest('.item').classList.toggle('done', C.validateRun(draft,defFor(draft.mode)).statuses.risk.ok);
+        refreshStatus();
+      }
+    } else if (t.matches('[data-note]')) {
       var path = t.getAttribute('data-note'); var val = t.value;
       var run = getRun();
       if (run.completedAt) return;
