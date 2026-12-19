@@ -5,7 +5,7 @@ const C = require('../core.js');
 
 const B = C.CHECKLISTS.beginner;
 const A = C.CHECKLISTS.advanced;
-const FULL_JOURNAL = { stop: '1.0800', tps: ['1.0900'], entryReason: 'ზონაში დაბრუნება', exitReason: 'EXIT 1', result: '+25', emotion: 'მშვიდი' };
+const FULL_JOURNAL = { followed:'yes', stop: '1.0800', tps: ['1.0900'], entryReason: 'ზონაში დაბრუნება', exitReason: 'EXIT 1', result: '+25', emotion: 'მშვიდი' };
 
 function beginnerRun(setup) {
   let r = C.newRun('beginner', Object.assign({ account: 'demo', instrument: 'EURUSD', session: 'ლონდონი', direction: 'BUY' }, setup));
@@ -246,4 +246,33 @@ test('account cannot be relabelled on a journal entry or mismatched on completio
  assert.equal(C.updateEntry(rec.data,rec.entry.id,{account:'demo'}).entry.account,'real');
  a.setup.account='demo';
  assert.throws(()=>C.completeRun(a,A,ctx));
+});
+test('journal uses Tbilisi date and carries setup and risk',()=>{
+ const r=C.completeRun(beginnerRun(),B,{now:'2026-12-19T21:00Z'});
+ const e=C.recordFromRun(C.emptyData(),r,B,'entered',{now:'2026-12-19T21:02Z'}).entry;
+ assert.equal(e.journal.date,'2026-12-20');
+ assert.ok(e.journal.entryReason);
+ assert.equal(e.snapshot.answers.risk.lot,'0.05');
+});
+test('optional prices, legacy records and discipline',()=>{
+ const j={...completedTrade(C.emptyData(),1).data.entries[0].journal};
+ delete j.formVersion; delete j.followed;
+ assert.deepEqual(C.journalMissing(j),[]);
+ j.formVersion=2;j.stop='';j.tps=[''];
+ assert.deepEqual(C.journalMissing(j),['წესების დაცვა']);
+ j.followed='no';assert.deepEqual(C.journalMissing(j),[]);
+ j.stop='abc';j.tps=['-1'];assert.equal(C.journalMissing(j).length,2);
+});
+test('outcome sign and break even',()=>{
+ assert.equal(C.outcomePatch('LOSS','2,5').result,'-2.5');
+ assert.equal(C.outcomePatch('BE','19').result,'0');
+ assert.equal(C.outcomePatch('WIN','12').result,'12');
+ assert.equal(C.outcomePatch('LOSS','-5').result,'');
+});
+test('summary separates accounts and ignores test, open and duplicate records',()=>{
+ const a=[10,-3,0,100,100,100,100].map((result,id)=>({id,account:'demo',status:'closed',journal:{result}}));
+ a[0].journal.followed='yes';a[1].journal.followed='no';
+ a[3].account='real';a[4].status='open';a[5].markedDuplicate=true;a[6].isTest=true;
+ assert.deepEqual(C.journalStats(a,'demo'),{total:3,wins:1,losses:1,be:1,net:7,followed:1,rated:2});
+ assert.equal(C.journalStats(a,'real').total,1);
 });

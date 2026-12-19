@@ -36,9 +36,9 @@ async function step(name, fn) {
     for(const [k,v] of Object.entries({balance:'1000',percent:'1',lot:'0.05'})) await page.type('[data-risk='+k+']',v);
   }
   async function fullJournal() {
-    for (const [sel, v] of [['#j-stop', '1.0800'], ['[data-tp="0"]', '1.0900'], ['#j-entry', 'ზონაში დაბრუნება'], ['#j-exit', 'EXIT 1'], ['#j-result', '+25'], ['#j-emotion', 'მშვიდი']]) {
-      await page.$eval(sel, (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
-    }
+    await click('[data-value="WIN"]');
+    await page.type('#j-result','25');
+    for(const v of ['EXIT 1','მშვიდი','yes']) await click('[data-action="choice"][data-value="'+v+'"]');
   }
   const noHScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -126,7 +126,7 @@ async function step(name, fn) {
         const r = C.newRun('beginner', { account: 'demo', instrument: 'EURUSD', session: 'აზია', direction: 'BUY' });
         B.items.forEach(it => { r.answers[it.id] = it.kind==='risk' ? {balance:'1000',percent:'1',lot:'0.05'} : true; });
         const res = C.recordFromRun(d, C.completeRun(r, B, {}), B, 'entered', {});
-        d = C.updateEntry(res.data, res.entry.id, { journal: { stop: '1', tps: ['2'], entryReason: 'x', exitReason: 'INV', result: '-5', emotion: 'მშვიდი' } }).data;
+        d = C.updateEntry(res.data, res.entry.id, { journal: { followed: 'yes', stop: '1', tps: ['2'], entryReason: 'x', exitReason: 'INV', result: '-5', emotion: 'მშვიდი' } }).data;
         d = C.closeEntry(d, res.entry.id).data;
       }
       C.saveData(localStorage, d); window.SDApp.reload();
