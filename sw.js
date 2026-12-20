@@ -1,6 +1,6 @@
 // Offline cache for the app shell. Bump VERSION when files change.
-var VERSION = 'focus-v7';
-var FILES = ['./', './index.html', './styles.css', './core.js', './app.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+var VERSION = 'focus-v9';
+var FILES = ['./', './index.html', './styles.css', './core.js', './locale.js', './app.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });

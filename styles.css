@@ -170,3 +170,20 @@ details summary { cursor: pointer; font-weight: 700; padding: 6px 0; min-height:
 .positive{color:var(--ok)}
 .negative,#amount-error{color:var(--sell)}
 #journal-form .meta,.entry-card .meta{font-size:14px;overflow-wrap:anywhere;margin:6px 0}
+
+.brand-row { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+#languages { display:flex; padding:3px; border-radius:12px; background:#ffffff70; }
+#languages button { background:transparent; color:#111; border:0; border-radius:9px; min-height:38px; padding:5px 10px; font-size:13px; font-weight:600; width:auto; }
+#languages button[aria-pressed=true] { color:white; background:var(--brand); }
+#languages button:focus-visible { outline:3px solid #1748af; outline-offset:2px; }
+:lang(en) .seg button, :lang(ru) .seg button { overflow-wrap:anywhere; min-width:0; }
+
+@media (max-width: 410px) {
+  .topbar { padding: 12px; }
+  .brand-row { gap: 4px; }
+  #languages button { padding-inline: 7px; }
+}
+@media (max-width: 355px) {
+  #languages { width: 100%; }
+  #languages button { flex: 1; }
+}

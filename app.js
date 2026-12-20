@@ -12,6 +12,8 @@
     }
   })();
 
+  var L = window.FocusLocale;
+  L.init(S);
   var data = C.loadData(S);
   var config = C.loadConfig(S);
   var busy = false, showCode = false;
@@ -32,13 +34,13 @@
   function defFor(mode) { return C.CHECKLISTS[mode]; }
   function toast(msg) {
     var t = document.getElementById('toast');
-    t.textContent = msg; t.classList.add('show');
+    t.textContent = msg; L.localize(t); t.classList.add('show');
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 3200);
   }
   function fmtTime(iso) {
     if (!iso) return '—';
     var d = new Date(iso);
-    return d.toLocaleDateString('ka-GE',{timeZone:'Asia/Tbilisi'}) + ' ' + d.toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit', timeZone:'Asia/Tbilisi' });
+    return d.toLocaleDateString(L.dateLocale,{timeZone:'Asia/Tbilisi'}) + ' ' + d.toLocaleTimeString(L.dateLocale, { hour: '2-digit', minute: '2-digit', timeZone:'Asia/Tbilisi' });
   }
   function dirBadge(dir) {
     if (dir === 'BUY') return '<span class="badge buy">▲ BUY</span>';
@@ -84,6 +86,7 @@
     else if (r.name === 'entry') viewEl.innerHTML = entryView(r.id);
     else if (r.name === 'progress') viewEl.innerHTML = progressView();
     else viewEl.innerHTML = checklistView();
+    L.localize(viewEl);
     if(render.keepScroll && extra && viewEl.querySelector('details.j-extra')) viewEl.querySelector('details.j-extra').open=true;
     if (render.keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
     render.keepScroll = false;
@@ -116,7 +119,7 @@
       '<input id="instrument" type="text" list="instr-list" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="მაგ. EURUSD" value="' + esc(s.instrument) + '" data-setup-text="instrument">' +
       '<datalist id="instr-list">' + INSTRUMENTS.map(function (i) { return '<option value="' + i + '">'; }).join('') + '</datalist>';
     h += '<label class="field" for="session">სესია</label><select id="session" data-setup-select="session"><option value="">— აირჩიე —</option>' +
-      C.SESSIONS.map(function (x) { return '<option' + (x === s.session ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
+      C.SESSIONS.map(function (x) { return '<option value="' + esc(x) + '"' + (x === s.session ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
     h += '<label class="field">მიმართულება</label><div class="seg dir" role="group" aria-label="მიმართულება">' +
       '<button type="button" class="buy" data-action="setup" data-field="direction" data-value="BUY" aria-pressed="' + (s.direction === 'BUY') + '">▲ BUY · ყიდვა</button>' +
       '<button type="button" class="sell" data-action="setup" data-field="direction" data-value="SELL" aria-pressed="' + (s.direction === 'SELL') + '">▼ SELL · გაყიდვა</button></div>';
@@ -278,7 +281,7 @@
   function refreshStatus() {
     var run = getRun(); var def = defFor(run.mode);
     var el = document.getElementById('status');
-    if (el) el.innerHTML = statusHtml(run, def, C.isRunCompleted(run, def));
+    if (el) { el.innerHTML = statusHtml(run, def, C.isRunCompleted(run, def)); L.localize(el); }
   }
 
   function setPath(obj, path, value) {
@@ -371,13 +374,13 @@
     var n=C.parseResult(j.result), outcome=j.outcome || (n===null?'':n>0?'WIN':n<0?'LOSS':'BE');
     var amount=j.amount || (n===null?'':String(Math.abs(n)));
     h += '<section class="card" id="journal-form"><b>'+esc(j.date)+' · '+esc(j.session)+' · '+(e.account==='demo'?'დემო':'რეალური')+'</b>'+riskLine(e)+
-      '<p class="hint">შესვლა · '+esc(j.entryReason || 'ჩეკლისტი')+'</p>'+
+      '<p class="hint">შესვლა · '+(j.formVersion === 2 ? esc(j.entryReason || 'ჩეკლისტი') : '<span data-user>'+esc(j.entryReason)+'</span>')+'</p>'+
       choices('outcome','შედეგი',['WIN','LOSS','BE'],outcome);
     if(outcome && outcome!=='BE') h += '<label class="field" for="j-result">თანხა ($) · ნიშნის გარეშე</label><input id="j-result" inputmode="decimal" type="text" value="'+esc(amount)+'" placeholder="0.00"><small id="amount-error" role="status">'+(n===null?'შეიყვანე დადებითი თანხა':'')+'</small>';
     h += choices('exitReason','გასვლის მიზეზი',EXIT_REASONS,j.exitReason);
-    if(j.exitReason && !EXIT_REASONS.includes(j.exitReason)) h+='<p>'+esc(j.exitReason)+'</p>';
+    if(j.exitReason && !EXIT_REASONS.includes(j.exitReason)) h+='<p data-user>'+esc(j.exitReason)+'</p>';
     h += choices('emotion','ემოცია',EMOTIONS,j.emotion);
-    if(j.emotion && !EMOTIONS.includes(j.emotion)) h+='<p>'+esc(j.emotion)+'</p>';
+    if(j.emotion && !EMOTIONS.includes(j.emotion)) h+='<p data-user>'+esc(j.emotion)+'</p>';
     h += choices('followed','დავიცავი სავაჭრო წესები?',['yes','no'],j.followed);
     h += '<p class="hint">ცვლილებები ავტომატურად ინახება.</p></section><details class="card j-extra"><summary>დამატებითი ველები და პარამეტრები</summary>';
     if(j.formVersion!==2) h+='<label class="field" for="j-entry">შესვლის მიზეზი</label><textarea id="j-entry" data-j="entryReason">'+esc(j.entryReason)+'</textarea><p>ძველი ჩანაწერის ჩასათვლელად საჭიროა SL და TP.</p>';
@@ -414,7 +417,7 @@
     var e = data.entries.find(function (x) { return x.id === id; });
     var ev = prog().evals.find(function (x) { return x.id === id; });
     var el = document.getElementById('count-status');
-    if (el && e && ev) el.innerHTML = countStatusHtml(e, ev);
+    if (el && e && ev) { el.innerHTML = countStatusHtml(e, ev); L.localize(el); }
   }
 
   // Renders ONLY from the frozen snapshot — never from current checklist texts.
@@ -447,15 +450,15 @@
           if (o.sizes) extra.push([v.big ? 'დიდი' : '', v.small ? 'პატარა' : ''].filter(Boolean).join(' + ') + ' ისარი');
           if (v.color) extra.push(v.color === 'blue' ? 'ლურჯი' : 'წითელი');
           if (v.score) extra.push('ქულა ' + v.score);
-          if (v.note) extra.push('„' + v.note + '“');
-          h += '<li>' + (d.counted ? '<span class="yes">✓</span>' : '<span class="no">✗</span>') + ' ' + esc(o.label) + (extra.length ? ' — ' + esc(extra.join(', ')) : '') + '</li>';
+
+          h += '<li>' + (d.counted ? '<span class="yes">✓</span>' : '<span class="no">✗</span>') + ' ' + esc(o.label) + (extra.length ? ' — ' + esc(extra.join(', ')) : '') + (v.note ? ' · <span data-user>„' + esc(v.note) + '“</span>' : '') + '</li>';
         });
         h += '</ul></li>';
       } else if (it.kind === 'sniperlator') {
         var s = a || {};
         var seen = [['divergence', 'დივერგენცია'], ['dots', 'წერტილები'], ['bounce', 'ასხლეტა'], ['cloud', 'ღრუბელი']].filter(function (x) { return s[x[0]]; }).map(function (x) { return x[1]; });
         h += '<li><b>' + esc(it.title) + ':</b> ოსცილატორი ' + (s.osc ? '✓' : '✗') + ', Trend Bar ' + (s.trendBar ? '✓' : '✗') +
-          (s.color ? ' (' + (s.color === 'blue' ? 'ლურჯი' : 'წითელი') + ')' : '') + (seen.length ? '; დამატებით: ' + esc(seen.join(', ')) : '') + (s.note ? '; „' + esc(s.note) + '“' : '') + '</li>';
+          (s.color ? ' (' + (s.color === 'blue' ? 'ლურჯი' : 'წითელი') + ')' : '') + (seen.length ? '; დამატებით: ' + esc(seen.join(', ')) : '') + (s.note ? '; „<span data-user>' + esc(s.note) + '</span>“' : '') + '</li>';
       }
     });
     h += '</ul></details></section>';
@@ -681,6 +684,7 @@
       var patch=C.outcomePatch(j.outcome || (C.parseResult(j.result)<0?'LOSS':'WIN'),t.value);
       saveJournal(r.id,patch);
       document.getElementById('amount-error').textContent=patch.result?'':'შეიყვანე დადებითი თანხა';
+      L.localize(document.getElementById('amount-error'));
       refreshCountStatus(r.id);
     } else if (t.matches('[data-risk]')) {
       if (editAnswers(function(a){

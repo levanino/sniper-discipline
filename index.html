@@ -16,7 +16,14 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">FOCUS</div>
+    <div class="brand-row">
+      <div class="brand">FOCUS</div>
+      <div id="languages" role="group" aria-label="ენა / Язык">
+        <button type="button" lang="ka" aria-pressed="true">ქართული</button>
+        <button type="button" lang="ru" aria-pressed="false">Русский</button>
+        <button type="button" lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
     <div class="tag">დისციპლინა ყოველ გარიგებაზე. ორდერებს არ აგზავნის · ბროკერთან არ არის დაკავშირებული.</div>
   </header>
 
@@ -31,6 +38,7 @@
   <div id="toast" role="status" aria-live="assertive"></div>
 
   <script src="core.js"></script>
+  <script src="locale.js"></script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
